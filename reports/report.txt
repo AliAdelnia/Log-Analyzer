@@ -1,0 +1,31 @@
+=======================================================
+              LOG ANALYZER REPORT
+=======================================================
+
+SUMMARY
+-------------------------------------------------------
+Total Events       : 9
+Malformed Lines    : 0
+Total Alerts       : 1
+
+SECURITY ALERTS
+-------------------------------------------------------
+
+Alert #1
+Source IP      : 192.168.1.10
+Alert Type     : brute_force
+Severity       : high
+Failed Attempts: 5
+First Seen     : 2026-12-11 10:21:10
+Last Seen      : 2026-12-11 10:21:30
+
+RISK ASSESSMENT
+-------------------------------------------------------
+
+Source IP      : 192.168.1.10
+Risk Score     : 40/100
+Risk Level     : medium
+Triggered Alerts: brute_force
+Recommendation : Increase monitoring and review suspicious activity.
+
+=======================================================

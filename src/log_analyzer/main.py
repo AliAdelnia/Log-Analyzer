@@ -26,6 +26,12 @@ def create_argument_parser():
         help="Output format (default: text)"
     )
 
+    parser.add_argument(
+        "--output",
+        help="Path to save the analysis report"
+    )
+
+
     return parser
 
 
@@ -57,12 +63,25 @@ def main():
         )
         return 1
 
+    
     if args.format == "json":
         report = format_json_report(result)
     else:
         report = format_text_report(result)
 
-    print(report)
+    if args.output:
+        try:
+            with open(args.output, "w", encoding="utf-8") as output_file:
+                output_file.write(report)
+
+            print("Report saved successfully: {}".format(args.output))
+
+        except OSError as error:
+            print("Error saving report: {}".format(error), file=sys.stderr)
+            return 1
+    else:
+        print(report)
+
     return 0
 
 

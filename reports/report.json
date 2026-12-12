@@ -1,0 +1,26 @@
+{
+    "total_events": 9,
+    "malformed_lines": 0,
+    "total_alerts": 1,
+    "alerts": [
+        {
+            "source_ip": "192.168.1.10",
+            "alert_type": "brute_force",
+            "failed_attempts": 5,
+            "first_seen": "2026-12-11T10:21:10",
+            "last_seen": "2026-12-11T10:21:30",
+            "severity": "high"
+        }
+    ],
+    "risk_results": [
+        {
+            "source_ip": "192.168.1.10",
+            "risk_score": 40,
+            "risk_level": "medium",
+            "triggered_alerts": [
+                "brute_force"
+            ],
+            "recommendation": "Increase monitoring and review suspicious activity."
+        }
+    ]
+}
