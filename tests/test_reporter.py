@@ -1,0 +1,69 @@
+import json
+from datetime import datetime
+
+from src.log_analyzer.reporter import (
+    format_text_report,
+    format_json_report
+)
+
+
+def sample_result():
+    return {
+        "total_events": 5,
+        "malformed_lines": 0,
+        "total_alerts": 1,
+        "alerts": [
+            {
+                "source_ip": "192.168.1.10",
+                "alert_type": "brute_force",
+                "failed_attempts": 5,
+                "first_seen": datetime(2026, 12, 11, 10, 21, 10),
+                "last_seen": datetime(2026, 12, 11, 10, 21, 30),
+                "severity": "high"
+            }
+        ],
+        "risk_results": [
+            {
+                "source_ip": "192.168.1.10",
+                "risk_score": 40,
+                "risk_level": "medium",
+                "triggered_alerts": ["brute_force"],
+                "recommendation": "Increase monitoring."
+            }
+        ]
+    }
+
+
+def test_text_report_contains_alert_details():
+    result = sample_result()
+
+    report = format_text_report(result)
+
+    assert "192.168.1.10" in report
+    assert "brute_force" in report
+    assert "Failed Attempts: 5" in report
+    assert "Risk Score     : 40/100" in report
+
+
+def test_json_report_contains_all_alert_fields():
+    result = sample_result()
+
+    report = format_json_report(result)
+    parsed_report = json.loads(report)
+
+    alert = parsed_report["alerts"][0]
+
+    assert alert["alert_type"] == "brute_force"
+    assert alert["source_ip"] == "192.168.1.10"
+    assert alert["last_seen"] == "2026-12-11T10:21:30"
+
+
+def test_json_report_is_valid_json():
+    result = sample_result()
+
+    report = format_json_report(result)
+
+    parsed_report = json.loads(report)
+
+    assert parsed_report["total_events"] == 5
+    assert parsed_report["total_alerts"] == 1
