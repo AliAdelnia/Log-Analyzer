@@ -22,12 +22,37 @@ def format_text_report(result):
     lines.append("              LOG ANALYZER REPORT")
     lines.append("=" * 55)
 
+    
+    
     lines.append("")
-    lines.append("SUMMARY")
+    lines.append("INPUT QUALITY")
     lines.append("-" * 55)
+
+    total_lines = result.get("total_lines", result["total_events"] + result["malformed_lines"])
+
+    malformed_percentage = result.get(
+        "malformed_percentage",
+        round(
+            (result["malformed_lines"] / total_lines) * 100,
+            2
+        ) if total_lines > 0 else 0.0
+    )
+
+    lines.append("Total Lines        : {}".format(total_lines))
     lines.append("Total Events       : {}".format(result["total_events"]))
     lines.append("Malformed Lines    : {}".format(result["malformed_lines"]))
+    lines.append("Malformed Percentage: {}%".format(malformed_percentage))
+
+    if result.get("empty_file", False):
+        lines.append("Input Status       : Empty File")
+    elif result.get("no_valid_events", False):
+        lines.append("Input Status       : No Valid Events")
+    else:
+        lines.append("Input Status       : Valid Events Found")
+
     lines.append("Total Alerts       : {}".format(result["total_alerts"]))
+
+
 
     lines.append("")
     lines.append("SECURITY ALERTS")
