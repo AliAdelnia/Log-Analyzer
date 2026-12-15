@@ -73,3 +73,65 @@ def test_different_ips_are_analyzed_separately():
     alerts = detect_brute_force(events)
 
     assert len(alerts) == 0
+
+def test_detect_multiple_brute_force_bursts():
+    events = [
+        create_event("192.168.1.15", 0),
+        create_event("192.168.1.15", 10),
+        create_event("192.168.1.15", 20),
+        create_event("192.168.1.15", 30),
+        create_event("192.168.1.15", 40),
+
+        create_event("192.168.1.15", 600),
+        create_event("192.168.1.15", 610),
+        create_event("192.168.1.15", 620),
+        create_event("192.168.1.15", 630),
+        create_event("192.168.1.15", 640),
+        create_event("192.168.1.15", 650),
+
+        create_event("192.168.1.15", 1800),
+        create_event("192.168.1.15", 1810),
+        create_event("192.168.1.15", 1820),
+        create_event("192.168.1.15", 1830),
+        create_event("192.168.1.15", 1840),
+        create_event("192.168.1.15", 1850),
+        create_event("192.168.1.15", 1860),
+        create_event("192.168.1.15", 1870)
+    ]
+
+    alerts = detect_brute_force(events)
+
+    assert len(alerts) == 3
+    assert alerts[0]["failed_attempts"] == 5
+    assert alerts[1]["failed_attempts"] == 6
+    assert alerts[2]["failed_attempts"] == 8
+
+
+def test_attempts_within_gap_limit_belong_to_same_burst():
+    events = [
+        create_event("192.168.1.15", 0),
+        create_event("192.168.1.15", 10),
+        create_event("192.168.1.15", 20),
+        create_event("192.168.1.15", 30),
+        create_event("192.168.1.15", 40),
+        create_event("192.168.1.15", 70),
+    ]
+
+    alerts = detect_brute_force(events)
+
+    assert len(alerts) == 1
+    assert alerts[0]["failed_attempts"] == 6
+
+def test_attempts_exactly_at_gap_boundary_belong_to_same_burst():
+    events = [
+        create_event("192.168.1.15", 0),
+        create_event("192.168.1.15", 60),
+        create_event("192.168.1.15", 120),
+        create_event("192.168.1.15", 180),
+        create_event("192.168.1.15", 240),
+    ]
+
+    alerts = detect_brute_force(events)
+
+    assert len(alerts) == 1
+    assert alerts[0]["failed_attempts"] == 5
