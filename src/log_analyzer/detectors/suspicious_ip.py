@@ -1,5 +1,5 @@
 
-from collections import defaultdict
+from collections import defaultdict, Counter
 from datetime import timedelta
 
 
@@ -42,12 +42,87 @@ def _find_max_window(events, window_seconds):
     return max_count, best_start, best_end
 
 
+def _find_path_scanning_window(
+    events,
+    window_seconds,
+    request_threshold,
+    unique_path_threshold
+):
+    """
+    Find a time window containing enough 404 requests
+    and enough unique resource paths.
+    """
+
+    if not events:
+        return 0, 0, None, None
+
+    sorted_events = sorted(
+        events,
+        key=lambda event: event["event_time"]
+    )
+
+    time_window = timedelta(seconds=window_seconds)
+
+    path_counts = Counter()
+
+    left = 0
+    best_count = 0
+    best_unique_paths = 0
+    best_start = None
+    best_end = None
+
+    for right, event in enumerate(sorted_events):
+
+        resource = event.get("resource")
+
+        if resource is not None:
+            path_counts[resource] += 1
+
+        current_time = event["event_time"]
+
+        # Remove events outside the time window
+        while (
+            current_time - sorted_events[left]["event_time"]
+            > time_window
+        ):
+            old_resource = sorted_events[left].get("resource")
+
+            if old_resource is not None:
+                path_counts[old_resource] -= 1
+
+                if path_counts[old_resource] == 0:
+                    del path_counts[old_resource]
+
+            left += 1
+
+        event_count = right - left + 1
+        unique_path_count = len(path_counts)
+
+        if (
+            event_count >= request_threshold
+            and unique_path_count >= unique_path_threshold
+            and event_count > best_count
+        ):
+            best_count = event_count
+            best_unique_paths = unique_path_count
+            best_start = sorted_events[left]["event_time"]
+            best_end = current_time
+
+    return (
+        best_count,
+        best_unique_paths,
+        best_start,
+        best_end
+    )
+
+
 def detect_suspicious_ip(
     events,
     request_threshold=100,
     not_found_threshold=20,
     forbidden_threshold=10,
-    window_seconds=60
+    window_seconds=60,
+    unique_path_threshold=8
 ):
     """
     Detect suspicious IP behavior using HTTP request patterns.
@@ -72,15 +147,6 @@ def detect_suspicious_ip(
                 "severity": "medium"
             },
             {
-                "event_type": "possible_path_scanning",
-                "events": [
-                    event for event in ip_logs
-                    if event["status_code"] == 404
-                ],
-                "threshold": not_found_threshold,
-                "severity": "medium"
-            },
-            {
                 "event_type": "excessive_forbidden_requests",
                 "events": [
                     event for event in ip_logs
@@ -91,7 +157,7 @@ def detect_suspicious_ip(
             }
         ]
 
-        # Evaluate each detection rule
+        # Evaluate existing detection rules
         for check in checks:
 
             count, first_seen, last_seen = _find_max_window(
@@ -110,5 +176,37 @@ def detect_suspicious_ip(
                     "last_seen": last_seen,
                     "severity": check["severity"]
                 })
+
+        # Evaluate path scanning separately
+        not_found_events = [
+            event for event in ip_logs
+            if event["status_code"] == 404
+        ]
+
+        (
+            count,
+            unique_path_count,
+            first_seen,
+            last_seen
+        ) = _find_path_scanning_window(
+            not_found_events,
+            window_seconds,
+            not_found_threshold,
+            unique_path_threshold
+        )
+
+        if count >= not_found_threshold:
+            alerts.append({
+                "source_ip": ip,
+                "alert_type": "possible_path_scanning",
+                "event_count": count,
+                "unique_path_count": unique_path_count,
+                "threshold": not_found_threshold,
+                "unique_path_threshold": unique_path_threshold,
+                "window_seconds": window_seconds,
+                "first_seen": first_seen,
+                "last_seen": last_seen,
+                "severity": "medium"
+            })
 
     return alerts

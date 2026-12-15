@@ -6,14 +6,14 @@ from src.log_analyzer.detectors.suspicious_ip import (
 )
 
 
-def create_event(ip, seconds, status=200):
+def create_event(ip, seconds, status=200, resource="/test"):
     return {
         "source_ip": ip,
         "event_time": datetime(2026, 12, 12, 10, 0, 0)
         + timedelta(seconds=seconds),
         "event_type": "http_request",
         "http_method": "GET",
-        "resource": "/test",
+        "resource": resource,
         "status_code": status,
         "severity": "low"
     }
@@ -26,9 +26,16 @@ def test_detect_three_suspicious_behaviors():
     for i in range(80):
         events.append(create_event("192.168.1.15", i % 60, 200))
 
-    # 20 not found responses
+    # 20 not found responses across 8 unique paths
     for i in range(20):
-        events.append(create_event("192.168.1.15", i % 60, 404))
+        events.append(
+            create_event(
+                "192.168.1.15",
+                i % 60,
+                404,
+                resource=f"/page/{i % 8}"
+            )
+        )
 
     # 20 forbidden responses
     for i in range(20):
@@ -81,3 +88,54 @@ def test_events_outside_time_window():
     alerts = detect_suspicious_ip(events)
 
     assert len(alerts) == 0
+
+
+def test_repeated_requests_to_same_path_are_not_path_scanning():
+    events = []
+
+    for i in range(20):
+        events.append(
+            create_event(
+                "192.168.1.15",
+                i % 60,
+                404,
+                resource="/admin"
+            )
+        )
+
+    alerts = detect_suspicious_ip(events)
+
+    path_scanning_alerts = [
+        alert for alert in alerts
+        if alert["alert_type"] == "possible_path_scanning"
+    ]
+
+    assert len(path_scanning_alerts) == 0
+
+
+def test_multiple_unique_paths_trigger_path_scanning():
+    events = []
+
+    for i in range(20):
+        events.append(
+            create_event(
+                "192.168.1.15",
+                i % 60,
+                404,
+                resource=f"/admin/{i % 8}"
+            )
+        )
+
+    alerts = detect_suspicious_ip(events)
+
+    path_scanning_alerts = [
+        alert for alert in alerts
+        if alert["alert_type"] == "possible_path_scanning"
+    ]
+
+    assert len(path_scanning_alerts) == 1
+
+    alert = path_scanning_alerts[0]
+
+    assert alert["event_count"] == 20
+    assert alert["unique_path_count"] == 8
