@@ -4,6 +4,7 @@ from collections import defaultdict
 
 ALERT_SCORES = {
     "brute_force": 40,
+    "successful_login_after_failures": 50,
     "high_request_rate": 30,
     "possible_path_scanning": 40,
     "excessive_forbidden_requests": 30

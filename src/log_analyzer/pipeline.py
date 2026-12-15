@@ -3,6 +3,7 @@ from src.log_analyzer.normalizer import normalize_event
 from src.log_analyzer.detectors.brute_force import detect_brute_force
 from src.log_analyzer.detectors.suspicious_ip import detect_suspicious_ip
 from src.log_analyzer.risk_scoring import calculate_risk
+from src.log_analyzer.detectors.successful_login import (detect_successful_login_after_failures)
 
 
 def contains_encoding_error(line):
@@ -39,8 +40,9 @@ def analyze_log_file(file_path):
 
     brute_force_alerts = detect_brute_force(events)
     suspicious_ip_alerts = detect_suspicious_ip(events)
+    successful_login_alerts = detect_successful_login_after_failures(events)
 
-    all_alerts = brute_force_alerts + suspicious_ip_alerts
+    all_alerts = brute_force_alerts + suspicious_ip_alerts+ successful_login_alerts
     risk_results = calculate_risk(all_alerts)
 
     malformed_percentage = (

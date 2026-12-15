@@ -100,3 +100,35 @@ def test_medium_risk_recommendation():
 
     assert results[0]["risk_level"] == "medium"
     assert "monitoring" in results[0]["recommendation"]
+
+
+def test_successful_login_after_failures_risk_score():
+    alerts = [
+        {
+            "source_ip": "192.168.1.15",
+            "alert_type": "successful_login_after_failures"
+        }
+    ]
+
+    results = calculate_risk(alerts)
+
+    assert results[0]["risk_score"] == 50
+    assert results[0]["risk_level"] == "medium"
+
+
+def test_combined_brute_force_and_successful_login_risk():
+    alerts = [
+        {
+            "source_ip": "192.168.1.15",
+            "alert_type": "brute_force"
+        },
+        {
+            "source_ip": "192.168.1.15",
+            "alert_type": "successful_login_after_failures"
+        }
+    ]
+
+    results = calculate_risk(alerts)
+
+    assert results[0]["risk_score"] == 90
+    assert results[0]["risk_level"] == "high"
