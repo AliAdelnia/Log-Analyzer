@@ -50,6 +50,22 @@ def test_detect_encoded_xss():
     assert len(alerts) == 1
 
 
+def test_detect_plus_encoded_xss():
+    events = [
+        create_event("192.168.1.15", 0, "/search?q=alert+(1)"),
+        create_event(
+            "192.168.1.15",
+            1,
+            "/search?q=%3Cscript%3Ealert+(document.cookie)%3C/script%3E"
+        )
+    ]
+
+    alerts = detect_xss(events)
+
+    assert len(alerts) == 1
+    assert alerts[0]["event_count"] == 2
+
+
 def test_detect_event_handler_and_javascript_uri():
     events = [
         create_event(

@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from urllib.parse import unquote
+from urllib.parse import unquote_plus
 
 
 SQL_INJECTION_PATTERNS = [
@@ -22,7 +22,7 @@ def is_sql_injection(resource):
     if not resource:
         return False
 
-    decoded = unquote(resource)
+    decoded = unquote_plus(resource)
 
     return any(
         pattern.search(decoded)

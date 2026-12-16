@@ -59,6 +59,32 @@ def test_detect_encoded_sql_injection():
     assert len(alerts) == 1
 
 
+def test_detect_plus_encoded_sql_injection():
+    events = [
+        create_event(
+            "192.168.1.15",
+            0,
+            "/search?q=1+UNION+SELECT+password+FROM+users"
+        ),
+        create_event("192.168.1.15", 1, "/item?id=1+OR+1=1")
+    ]
+
+    alerts = detect_sql_injection(events)
+
+    assert len(alerts) == 1
+    assert alerts[0]["event_count"] == 2
+
+
+def test_plus_in_normal_request_is_not_flagged():
+    events = [
+        create_event("192.168.1.15", 0, "/search?q=select+a+plan")
+    ]
+
+    alerts = detect_sql_injection(events)
+
+    assert alerts == []
+
+
 def test_detect_time_based_sql_injection():
     events = [
         create_event("192.168.1.15", 0, "/item?id=1 AND SLEEP(5)"),

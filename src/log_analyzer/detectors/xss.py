@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from urllib.parse import unquote
+from urllib.parse import unquote_plus
 
 
 XSS_PATTERNS = [
@@ -30,7 +30,7 @@ def is_xss(resource):
     if not resource:
         return False
 
-    decoded = unquote(resource)
+    decoded = unquote_plus(resource)
 
     return any(
         pattern.search(decoded)

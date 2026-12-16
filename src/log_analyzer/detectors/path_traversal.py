@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from urllib.parse import unquote
+from urllib.parse import unquote_plus
 
 
 PATH_TRAVERSAL_PATTERNS = [
@@ -18,7 +18,7 @@ def is_path_traversal(resource):
     if not resource:
         return False
 
-    decoded = unquote(resource)
+    decoded = unquote_plus(resource)
 
     return any(
         pattern.search(decoded)

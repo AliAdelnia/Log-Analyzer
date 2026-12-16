@@ -50,6 +50,21 @@ def test_detect_encoded_traversal():
     assert len(alerts) == 1
 
 
+def test_detect_plus_encoded_traversal():
+    events = [
+        create_event(
+            "192.168.1.15",
+            0,
+            "/download?file=..+..%2f..%2fetc%2fpasswd"
+        )
+    ]
+
+    alerts = detect_path_traversal(events)
+
+    assert len(alerts) == 1
+    assert alerts[0]["alert_type"] == "path_traversal"
+
+
 def test_detect_sensitive_file_access():
     events = [
         create_event("192.168.1.15", 0, "/etc/passwd"),
