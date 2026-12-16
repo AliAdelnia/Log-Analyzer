@@ -1,6 +1,8 @@
 from collections import defaultdict, Counter
 from datetime import timedelta
 
+from src.log_analyzer.detectors.evidence import format_event_evidence
+
 
 def detect_distributed_attack(
     events,
@@ -24,10 +26,7 @@ def detect_distributed_attack(
             and event["http_method"] == "POST"
             and event["resource"] == "/login"
         ):
-            failed_attempts[event["resource"]].append({
-                "source_ip": event["source_ip"],
-                "event_time": event["event_time"]
-            })
+            failed_attempts[event["resource"]].append(event)
 
     alerts = []
     time_window = timedelta(seconds=window_seconds)
@@ -77,6 +76,10 @@ def detect_distributed_attack(
                     "source_ips": sorted(ip_counts.keys()),
                     "unique_ip_count": unique_ip_count,
                     "failed_attempts": event_count,
+                    "evidence": [
+                        format_event_evidence(window_event)
+                        for window_event in window_events[:5]
+                    ],
                     "resource": resource,
                     "first_seen": window_events[0]["event_time"],
                     "last_seen": current_time,

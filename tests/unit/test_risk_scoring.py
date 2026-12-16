@@ -24,7 +24,7 @@ def test_calculate_high_risk():
 
     assert len(results) == 1
     assert results[0]["risk_score"] == 100
-    assert results[0]["risk_level"] == "high"
+    assert results[0]["risk_level"] == "critical"
 
 
 def test_duplicate_alert_is_not_counted_twice():
@@ -131,7 +131,7 @@ def test_combined_brute_force_and_successful_login_risk():
     results = calculate_risk(alerts)
 
     assert results[0]["risk_score"] == 90
-    assert results[0]["risk_level"] == "high"
+    assert results[0]["risk_level"] == "critical"
 
 
 def test_distributed_alert_scores_all_source_ips():

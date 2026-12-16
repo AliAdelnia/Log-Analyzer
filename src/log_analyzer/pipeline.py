@@ -19,6 +19,11 @@ from src.log_analyzer.detectors.ssh_auth import (
     detect_ssh_successful_login
 )
 from src.log_analyzer.risk_scoring import calculate_risk
+from src.log_analyzer.threat_analysis import build_threats
+from src.log_analyzer.ip_policy import (
+    filter_events_by_allowlist,
+    detect_blocklisted_activity
+)
 from src.log_analyzer.detectors.successful_login import (
     detect_successful_login_after_failures
 )
@@ -28,10 +33,11 @@ def contains_encoding_error(line):
     return any("\udc80" <= char <= "\udcff" for char in line)
 
 
-def analyze_log_file(file_path):
+def analyze_log_file(file_path, allowlist=None, blocklist=None):
     events = []
     malformed_lines = 0
     total_lines = 0
+    total_events = 0
 
     with open(
         file_path,
@@ -63,6 +69,14 @@ def analyze_log_file(file_path):
 
             malformed_lines += 1
 
+    total_events = len(events)
+
+    events, allowlisted_events = filter_events_by_allowlist(
+        events,
+        allowlist
+    )
+    blocklist_alerts = detect_blocklisted_activity(events, blocklist)
+
     brute_force_alerts = detect_brute_force(events)
     suspicious_ip_alerts = detect_suspicious_ip(events)
     successful_login_alerts = detect_successful_login_after_failures(events)
@@ -85,8 +99,10 @@ def analyze_log_file(file_path):
         + suspicious_agent_alerts
         + ssh_brute_force_alerts
         + ssh_successful_alerts
+        + blocklist_alerts
     )
     risk_results = calculate_risk(all_alerts)
+    threats = build_threats(all_alerts, risk_results)
 
     malformed_percentage = (
         (malformed_lines / total_lines) * 100
@@ -96,12 +112,14 @@ def analyze_log_file(file_path):
 
     return {
         "total_lines": total_lines,
-        "total_events": len(events),
+        "total_events": total_events,
         "malformed_lines": malformed_lines,
         "malformed_percentage": round(malformed_percentage, 2),
         "empty_file": total_lines == 0,
-        "no_valid_events": len(events) == 0,
+        "no_valid_events": total_events == 0,
+        "allowlisted_events": allowlisted_events,
         "total_alerts": len(all_alerts),
         "alerts": all_alerts,
-        "risk_results": risk_results
+        "risk_results": risk_results,
+        "threats": threats
     }

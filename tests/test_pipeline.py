@@ -187,6 +187,68 @@ def test_pipeline_detects_http_attack_requests(tmp_path):
     assert result["malformed_lines"] == 0
 
 
+def test_pipeline_allowlist_skips_trusted_ip(tmp_path):
+    log_file = tmp_path / "allowlist.log"
+    lines = [
+        '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+        '"POST /login HTTP/1.1" 401'.format(i * 5)
+        for i in range(5)
+    ]
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    result = analyze_log_file(
+        str(log_file),
+        allowlist=["192.168.1.10"]
+    )
+
+    assert result["total_events"] == 5
+    assert result["allowlisted_events"] == 5
+    assert result["total_alerts"] == 0
+    assert result["threats"] == []
+
+
+def test_pipeline_blocklist_flags_ip(tmp_path):
+    log_file = tmp_path / "blocklist.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200',
+        encoding="utf-8"
+    )
+
+    result = analyze_log_file(
+        str(log_file),
+        blocklist=["192.168.1.10"]
+    )
+
+    alert_types = [
+        alert["alert_type"] for alert in result["alerts"]
+    ]
+
+    assert "blocklisted_ip_activity" in alert_types
+    assert result["risk_results"][0]["risk_score"] == 70
+    assert result["risk_results"][0]["risk_level"] == "high"
+    assert result["threats"][0]["severity"] == "high"
+
+
+def test_pipeline_allowlist_overrides_blocklist(tmp_path):
+    log_file = tmp_path / "both.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200',
+        encoding="utf-8"
+    )
+
+    result = analyze_log_file(
+        str(log_file),
+        allowlist=["192.168.1.10"],
+        blocklist=["192.168.1.10"]
+    )
+
+    assert result["allowlisted_events"] == 1
+    assert result["total_alerts"] == 0
+    assert result["risk_results"] == []
+
+
 def test_pipeline_detects_ssh_authentication_attack(tmp_path):
     log_file = tmp_path / "auth.log"
     lines = [
@@ -215,4 +277,14 @@ def test_pipeline_detects_ssh_authentication_attack(tmp_path):
 
     assert risk["source_ip"] == "192.168.1.15"
     assert risk["risk_score"] == 90
-    assert risk["risk_level"] == "high"
+    assert risk["risk_level"] == "critical"
+
+    threat = result["threats"][0]
+
+    assert threat["source_ip"] == "192.168.1.15"
+    assert threat["severity"] == "critical"
+    assert set(threat["alert_types"]) == {
+        "ssh_brute_force",
+        "ssh_login_after_failures"
+    }
+    assert len(threat["evidence"]) > 0

@@ -112,6 +112,53 @@ def format_text_report(result):
             lines.append("Last Seen      : {}".format(alert["last_seen"]))
 
     lines.append("")
+    lines.append("THREAT ANALYSIS")
+    lines.append("-" * 55)
+
+    threats = result.get("threats", [])
+
+    if not threats:
+        lines.append("No threats identified.")
+    else:
+        for index, threat in enumerate(threats, start=1):
+            lines.append("")
+            lines.append("Threat #{}".format(index))
+            lines.append(
+                "Source IP      : {}".format(threat["source_ip"])
+            )
+            lines.append(
+                "Threat Type    : {}".format(threat["threat_type"])
+            )
+            lines.append(
+                "Severity       : {}".format(threat["severity"])
+            )
+            lines.append(
+                "Risk Score     : {}/100".format(threat["risk_score"])
+            )
+            lines.append(
+                "Alert Count    : {}".format(threat["alert_count"])
+            )
+            lines.append(
+                "Alert Types    : {}".format(
+                    ", ".join(threat["alert_types"])
+                )
+            )
+
+            if threat.get("evidence"):
+                lines.append(
+                    "Evidence       : {}".format(
+                        ", ".join(threat["evidence"])
+                    )
+                )
+
+            lines.append(
+                "First Seen     : {}".format(threat.get("first_seen"))
+            )
+            lines.append(
+                "Last Seen      : {}".format(threat.get("last_seen"))
+            )
+
+    lines.append("")
     lines.append("RISK ASSESSMENT")
     lines.append("-" * 55)
 

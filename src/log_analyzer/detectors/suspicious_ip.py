@@ -2,6 +2,23 @@
 from collections import defaultdict, Counter
 from datetime import timedelta
 
+from src.log_analyzer.detectors.evidence import format_event_evidence
+
+
+def _window_evidence(events, first_seen, last_seen):
+    if first_seen is None or last_seen is None:
+        return []
+
+    matched = sorted(
+        (
+            event for event in events
+            if first_seen <= event["event_time"] <= last_seen
+        ),
+        key=lambda event: event["event_time"]
+    )
+
+    return [format_event_evidence(event) for event in matched[:5]]
+
 
 def _find_max_window(events, window_seconds):
     """
@@ -173,6 +190,11 @@ def detect_suspicious_ip(
                     "source_ip": ip,
                     "alert_type": check["event_type"],
                     "event_count": count,
+                    "evidence": _window_evidence(
+                        check["events"],
+                        first_seen,
+                        last_seen
+                    ),
                     "threshold": check["threshold"],
                     "window_seconds": window_seconds,
                     "first_seen": first_seen,
@@ -203,6 +225,11 @@ def detect_suspicious_ip(
                 "source_ip": ip,
                 "alert_type": "possible_path_scanning",
                 "event_count": count,
+                "evidence": _window_evidence(
+                    not_found_events,
+                    first_seen,
+                    last_seen
+                ),
                 "unique_path_count": unique_path_count,
                 "threshold": not_found_threshold,
                 "unique_path_threshold": unique_path_threshold,

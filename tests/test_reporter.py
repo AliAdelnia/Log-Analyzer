@@ -69,6 +69,38 @@ def test_json_report_is_valid_json():
     assert parsed_report["total_alerts"] == 1
 
 
+def test_text_report_contains_threat_section():
+    result = sample_result()
+    result["threats"] = [
+        {
+            "source_ip": "192.168.1.10",
+            "threat_type": "credential_attack",
+            "severity": "medium",
+            "risk_score": 40,
+            "alert_count": 1,
+            "alert_types": ["brute_force"],
+            "evidence": ["2026-12-11 10:21:10 POST /login -> 401"],
+            "first_seen": datetime(2026, 12, 11, 10, 21, 10),
+            "last_seen": datetime(2026, 12, 11, 10, 21, 30)
+        }
+    ]
+
+    report = format_text_report(result)
+
+    assert "THREAT ANALYSIS" in report
+    assert "Threat Type    : credential_attack" in report
+    assert "Alert Types    : brute_force" in report
+    assert "evidence" not in report.lower() or "Evidence" in report
+
+
+def test_text_report_threat_section_without_threats():
+    result = sample_result()
+
+    report = format_text_report(result)
+
+    assert "No threats identified." in report
+
+
 def test_text_report_handles_distributed_alert():
     result = sample_result()
     result["alerts"] = [

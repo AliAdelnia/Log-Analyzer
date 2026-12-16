@@ -31,8 +31,24 @@ def create_argument_parser():
         help="Path to save the analysis report"
     )
 
+    parser.add_argument(
+        "--allowlist",
+        default="",
+        help="Comma-separated IPs or CIDR ranges to ignore"
+    )
+
+    parser.add_argument(
+        "--blocklist",
+        default="",
+        help="Comma-separated IPs or CIDR ranges to flag"
+    )
+
 
     return parser
+
+
+def parse_ip_list(value):
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 
 def main():
@@ -40,7 +56,11 @@ def main():
     args = parser.parse_args()
 
     try:
-        result = analyze_log_file(args.log_file)
+        result = analyze_log_file(
+            args.log_file,
+            allowlist=parse_ip_list(args.allowlist),
+            blocklist=parse_ip_list(args.blocklist)
+        )
 
     except FileNotFoundError:
         print(

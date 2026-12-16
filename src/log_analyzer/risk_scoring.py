@@ -13,11 +13,15 @@ ALERT_SCORES = {
     "path_traversal": 50,
     "suspicious_user_agent": 30,
     "ssh_brute_force": 40,
-    "ssh_login_after_failures": 50
+    "ssh_login_after_failures": 50,
+    "blocklisted_ip_activity": 70
 }
 
 
 def classify_risk(score):
+    if score >= 80:
+        return "critical"
+
     if score >= 60:
         return "high"
 
@@ -31,7 +35,8 @@ def get_recommendation(risk_level):
     recommendations = {
         "low": "Continue monitoring this IP.",
         "medium": "Increase monitoring and review suspicious activity.",
-        "high": "Recommend temporary blocking after security review."
+        "high": "Recommend temporary blocking after security review.",
+        "critical": "Block this IP and start incident response."
     }
 
     return recommendations[risk_level]
