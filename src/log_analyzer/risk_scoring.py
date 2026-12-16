@@ -1,4 +1,3 @@
-
 from collections import defaultdict
 
 
@@ -7,7 +6,14 @@ ALERT_SCORES = {
     "successful_login_after_failures": 50,
     "high_request_rate": 30,
     "possible_path_scanning": 40,
-    "excessive_forbidden_requests": 30
+    "excessive_forbidden_requests": 30,
+    "distributed_brute_force": 60,
+    "sql_injection": 60,
+    "xss": 40,
+    "path_traversal": 50,
+    "suspicious_user_agent": 30,
+    "ssh_brute_force": 40,
+    "ssh_login_after_failures": 50
 }
 
 
@@ -31,6 +37,13 @@ def get_recommendation(risk_level):
     return recommendations[risk_level]
 
 
+def get_alert_source_ips(alert):
+    if alert.get("source_ip"):
+        return [alert["source_ip"]]
+
+    return list(alert.get("source_ips", []))
+
+
 def calculate_risk(alerts):
     """
     Calculate a risk score for each IP based on unique alert types.
@@ -40,7 +53,6 @@ def calculate_risk(alerts):
 
     # Group unique alert types by IP
     for alert in alerts:
-        ip = alert["source_ip"]
         alert_type = alert["alert_type"]
 
         if alert_type not in ALERT_SCORES:
@@ -48,7 +60,8 @@ def calculate_risk(alerts):
                 "Unknown alert type: {}".format(alert_type)
             )
 
-        ip_alerts[ip].add(alert_type)
+        for ip in get_alert_source_ips(alert):
+            ip_alerts[ip].add(alert_type)
 
     results = []
 

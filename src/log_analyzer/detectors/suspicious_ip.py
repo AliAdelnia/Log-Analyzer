@@ -130,8 +130,11 @@ def detect_suspicious_ip(
 
     ip_events = defaultdict(list)
 
-    # Group events by source IP
+    # Group HTTP events by source IP
     for event in events:
+        if event.get("event_type") != "http_request":
+            continue
+
         ip_events[event["source_ip"]].append(event)
 
     alerts = []

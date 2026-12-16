@@ -132,3 +132,46 @@ def test_combined_brute_force_and_successful_login_risk():
 
     assert results[0]["risk_score"] == 90
     assert results[0]["risk_level"] == "high"
+
+
+def test_distributed_alert_scores_all_source_ips():
+    alerts = [
+        {
+            "alert_type": "distributed_brute_force",
+            "source_ips": ["192.168.1.10", "192.168.1.11"]
+        }
+    ]
+
+    results = calculate_risk(alerts)
+
+    assert len(results) == 2
+
+    for result in results:
+        assert result["risk_score"] == 60
+        assert result["risk_level"] == "high"
+        assert "distributed_brute_force" in result["triggered_alerts"]
+
+
+def test_new_detector_alert_scores():
+    alerts = [
+        {"source_ip": "192.168.1.10", "alert_type": "sql_injection"},
+        {"source_ip": "192.168.1.11", "alert_type": "xss"},
+        {"source_ip": "192.168.1.12", "alert_type": "path_traversal"},
+        {
+            "source_ip": "192.168.1.13",
+            "alert_type": "suspicious_user_agent"
+        },
+        {"source_ip": "192.168.1.14", "alert_type": "ssh_brute_force"}
+    ]
+
+    results = calculate_risk(alerts)
+    scores = {
+        result["source_ip"]: result["risk_score"]
+        for result in results
+    }
+
+    assert scores["192.168.1.10"] == 60
+    assert scores["192.168.1.11"] == 40
+    assert scores["192.168.1.12"] == 50
+    assert scores["192.168.1.13"] == 30
+    assert scores["192.168.1.14"] == 40

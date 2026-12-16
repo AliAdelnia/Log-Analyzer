@@ -67,3 +67,24 @@ def test_json_report_is_valid_json():
 
     assert parsed_report["total_events"] == 5
     assert parsed_report["total_alerts"] == 1
+
+
+def test_text_report_handles_distributed_alert():
+    result = sample_result()
+    result["alerts"] = [
+        {
+            "alert_type": "distributed_brute_force",
+            "source_ips": ["192.168.1.10", "192.168.1.11"],
+            "unique_ip_count": 2,
+            "failed_attempts": 20,
+            "severity": "high",
+            "first_seen": datetime(2026, 12, 11, 10, 21, 10),
+            "last_seen": datetime(2026, 12, 11, 10, 22, 30)
+        }
+    ]
+
+    report = format_text_report(result)
+
+    assert "Source IPs     : 192.168.1.10, 192.168.1.11" in report
+    assert "Unique IPs     : 2" in report
+    assert "Failed Attempts: 20" in report

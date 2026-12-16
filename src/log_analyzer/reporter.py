@@ -64,7 +64,18 @@ def format_text_report(result):
         for index, alert in enumerate(result["alerts"], start=1):
             lines.append("")
             lines.append("Alert #{}".format(index))
-            lines.append("Source IP      : {}".format(alert["source_ip"]))
+
+            if alert.get("source_ip"):
+                lines.append(
+                    "Source IP      : {}".format(alert["source_ip"])
+                )
+            else:
+                lines.append(
+                    "Source IPs     : {}".format(
+                        ", ".join(alert.get("source_ips", []))
+                    )
+                )
+
             lines.append("Alert Type     : {}".format(alert["alert_type"]))
             lines.append("Severity       : {}".format(alert["severity"]))
 
@@ -73,9 +84,28 @@ def format_text_report(result):
                     "Failed Attempts: {}".format(alert["failed_attempts"])
                 )
 
+            if "unique_ip_count" in alert:
+                lines.append(
+                    "Unique IPs     : {}".format(alert["unique_ip_count"])
+                )
+
             if "event_count" in alert:
                 lines.append(
                     "Event Count    : {}".format(alert["event_count"])
+                )
+
+            if "user_agents" in alert:
+                lines.append(
+                    "User Agents    : {}".format(
+                        ", ".join(alert["user_agents"])
+                    )
+                )
+
+            if "evidence" in alert:
+                lines.append(
+                    "Evidence       : {}".format(
+                        ", ".join(alert["evidence"])
+                    )
                 )
 
             lines.append("First Seen     : {}".format(alert["first_seen"]))

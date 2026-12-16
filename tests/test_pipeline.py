@@ -129,3 +129,90 @@ def test_pipeline_calculates_malformed_percentage(tmp_path):
     assert result["malformed_percentage"] == 33.33
     assert result["empty_file"] is False
     assert result["no_valid_events"] is False
+
+
+def test_pipeline_detects_distributed_attack(tmp_path):
+    log_file = tmp_path / "distributed.log"
+    ips = ["192.168.1.10", "192.168.1.11", "192.168.1.12"]
+    lines = []
+
+    for i in range(20):
+        lines.append(
+            '{} - - [11/Dec/2026:10:{:02d}:{:02d}] '
+            '"POST /login HTTP/1.1" 401'.format(
+                ips[i % 3], i // 60, i % 60
+            )
+        )
+
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    result = analyze_log_file(str(log_file))
+
+    distributed = [
+        alert for alert in result["alerts"]
+        if alert["alert_type"] == "distributed_brute_force"
+    ]
+
+    assert len(distributed) == 1
+    assert distributed[0]["unique_ip_count"] == 3
+    assert result["total_alerts"] == len(result["alerts"])
+    assert all(
+        risk["risk_score"] > 0 for risk in result["risk_results"]
+    )
+
+
+def test_pipeline_detects_http_attack_requests(tmp_path):
+    log_file = tmp_path / "attacks.log"
+    lines = [
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /item?id=1%27%20OR%20%271%27=%271 HTTP/1.1" 200 '
+        '"-" "Mozilla/5.0"',
+        '192.168.1.11 - - [11/Dec/2026:10:21:11] '
+        '"GET /search?q=<script>alert(1)</script> HTTP/1.1" 200 '
+        '"-" "Mozilla/5.0"',
+        '192.168.1.12 - - [11/Dec/2026:10:21:12] '
+        '"GET /download?file=../../etc/passwd HTTP/1.1" 200 '
+        '"-" "sqlmap/1.7"'
+    ]
+
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    result = analyze_log_file(str(log_file))
+    alert_types = {alert["alert_type"] for alert in result["alerts"]}
+
+    assert "sql_injection" in alert_types
+    assert "xss" in alert_types
+    assert "path_traversal" in alert_types
+    assert "suspicious_user_agent" in alert_types
+    assert result["malformed_lines"] == 0
+
+
+def test_pipeline_detects_ssh_authentication_attack(tmp_path):
+    log_file = tmp_path / "auth.log"
+    lines = [
+        "Dec 16 10:21:{:02d} server sshd[1234]: "
+        "Failed password for root from 192.168.1.15 port 51234 ssh2".format(
+            i * 5
+        )
+        for i in range(5)
+    ]
+    lines.append(
+        "Dec 16 10:21:30 server sshd[1234]: "
+        "Accepted password for root from 192.168.1.15 port 51234 ssh2"
+    )
+
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    result = analyze_log_file(str(log_file))
+    alert_types = {alert["alert_type"] for alert in result["alerts"]}
+
+    assert result["total_events"] == 6
+    assert result["malformed_lines"] == 0
+    assert "ssh_brute_force" in alert_types
+    assert "ssh_login_after_failures" in alert_types
+
+    risk = result["risk_results"][0]
+
+    assert risk["source_ip"] == "192.168.1.15"
+    assert risk["risk_score"] == 90
+    assert risk["risk_level"] == "high"
