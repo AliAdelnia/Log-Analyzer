@@ -39,9 +39,9 @@ venv\Scripts\python.exe -m log_analyzer.main data/sample.log
 # Linux / macOS
 venv/bin/python -m pip install .
 venv/bin/python -m log_analyzer.main data/sample.log
-
-For development, install the package in editable mode with the test dependency: `pip install -e ".[test]"`.
 ```
+
+For development, install the package in editable mode with the test dependency: `pip install -e ".[test]"`. Editable mode needs pip 21.3 or newer. A venv from Python 3.8 can come with an older pip; in that case run `venv/Scripts/python.exe -m pip install --upgrade "pip<25"` first.
 
 Other examples use the Windows path `venv/Scripts/python.exe`. On Linux or macOS, replace it with `venv/bin/python`.
 
