@@ -1,0 +1,212 @@
+# Log Analyzer
+
+Log Analyzer is a security log analysis tool written in Python. It parses web access logs and SSH authentication logs, detects attacks, calculates risk, correlates alerts into attack chains, and produces text, JSON, CSV, and HTML reports. It also exposes a small REST API.
+
+**Version:** 1.0.0  
+**Python:** 3.8 or newer  
+**Runtime dependencies:** none (standard library only)
+
+## Features
+
+- **Log parsing and normalization:** Apache/combined HTTP access logs and OpenSSH authentication logs. Invalid lines and invalid UTF-8 bytes are counted as malformed.
+- **Detectors:**
+  - HTTP brute force
+  - Successful login after failed attempts
+  - Distributed brute force across multiple IPs
+  - Suspicious IP behavior: high request rate, excessive 403 responses, path scanning
+  - SQL injection, XSS, path traversal in request resources
+  - Suspicious user agents (sqlmap, nikto, nmap, and others)
+  - SSH brute force and SSH login after failures
+  - Allowlist and blocklist policy checks
+- **Risk scoring:** score from 0 to 100 with `low`, `medium`, `high`, and `critical` levels and a response recommendation.
+- **Threat analysis:** alerts grouped per source IP into threats with shared evidence.
+- **Correlation engine:** alerts and events are linked per IP inside a configurable time window. The engine finds multi-stage chains with stages such as `credential_access`, `account_compromise`, `reconnaissance`, and `exploitation`, and builds an attack timeline.
+- **Reports:** text, JSON, CSV, and HTML output.
+- **CLI:** report format selection, allowlist and blocklist, custom configuration, report filters (`--ip`, `--alert-type`, `--min-severity`), verbose logging, and log file output.
+- **REST API:** analyze a log file over HTTP and return JSON, CSV, or HTML.
+- **Evaluation:** labeled normal and attack datasets with precision, recall, and F1 score.
+- **Performance benchmark:** measures elapsed time and peak Python memory.
+
+## Quick Start
+
+```bash
+python -m venv venv
+# Windows
+venv\Scripts\python.exe -m pip install -r requirements.txt
+# Linux / macOS
+# venv/bin/python -m pip install -r requirements.txt
+
+venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log
+```
+
+Show a JSON report:
+
+```bash
+venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format json
+```
+
+Save an HTML report:
+
+```bash
+venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format html --output reports/report.html
+```
+
+## CLI Usage
+
+```text
+python -m src.log_analyzer.main <log_file> [options]
+```
+
+| Option | Description |
+| --- | --- |
+| `--format {text,json,csv,html}` | Output format. Default: `text`. |
+| `--output PATH` | Save the report to a file. |
+| `--allowlist IP[,IP...]` | Ignore events from these IPs or CIDR ranges. |
+| `--blocklist IP[,IP...]` | Flag activity from these IPs or CIDR ranges. |
+| `--config PATH` | Load detector and correlation settings from a JSON file. |
+| `--ip IP[,IP...]` | Only include these source IPs in the report. |
+| `--alert-type TYPE[,TYPE...]` | Only include these alert types in the report. |
+| `--min-severity {low,medium,high,critical}` | Only include alerts at or above this severity. |
+| `--verbose` | Log progress messages to stderr. |
+| `--log-file PATH` | Write log messages to a file. |
+
+Examples:
+
+```bash
+# Filter report output
+python -m src.log_analyzer.main data/sample.log --format json \
+  --ip 192.168.1.10 --min-severity high
+
+# Use custom thresholds
+python -m src.log_analyzer.main data/sample.log --config config/default.json --verbose
+```
+
+Exit codes: `0` on success, `1` on input, config, or output errors.
+
+## Configuration
+
+Default settings are in `config/default.json`. A custom config file only needs the values you want to change; missing values come from the defaults.
+
+```json
+{
+    "detectors": {
+        "brute_force": {
+            "threshold": 5,
+            "window_seconds": 60
+        },
+        "suspicious_ip": {
+            "request_threshold": 100,
+            "not_found_threshold": 20,
+            "forbidden_threshold": 10,
+            "window_seconds": 60,
+            "unique_path_threshold": 8
+        }
+    },
+    "correlation": {
+        "window_seconds": 1800
+    }
+}
+```
+
+All settings must be positive numbers. Unknown sections, detectors, or settings raise a configuration error. Supported detectors: `brute_force`, `successful_login`, `distributed_attack`, `suspicious_ip`, `ssh_brute_force`, `ssh_successful_login`.
+
+## REST API
+
+Start the server:
+
+```bash
+venv/Scripts/python.exe -m src.log_analyzer.api --host 127.0.0.1 --port 8080
+```
+
+Endpoints:
+
+- `GET /health` returns `{"status": "ok"}`.
+- `POST /analyze` analyzes one log file.
+
+Request body fields for `POST /analyze`:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `log_file` | yes | Path to the log file. |
+| `allowlist`, `blocklist` | no | Lists of IPs or CIDR ranges. |
+| `config_file` | no | Path to a JSON config file. |
+| `source_ips`, `alert_types` | no | Report filters. |
+| `min_severity` | no | Minimum alert severity. |
+| `format` | no | `json` (default), `csv`, or `html`. |
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:8080/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"log_file": "data/sample.log", "format": "json"}'
+```
+
+Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `403` for permission errors, `404` for missing files or routes, and `500` for unexpected errors.
+
+## Evaluation
+
+The `datasets/` folder contains:
+
+- `normal.log` — benign traffic that must produce zero alerts.
+- `attack.log` — attacks from HTTP, SSH, and multiple IPs.
+- `labels.json` — expected alerts for each dataset.
+
+Run the evaluation:
+
+```bash
+venv/Scripts/python.exe -m src.log_analyzer.evaluation datasets/labels.json
+```
+
+The command prints precision, recall, F1 score, and missed or unexpected alerts per dataset. It exits with code `1` when any alert is missed or unexpected. See [docs/EVALUATION.md](docs/EVALUATION.md) for details and current results.
+
+## Performance Benchmark
+
+```bash
+venv/Scripts/python.exe -m src.log_analyzer.benchmark 5000
+```
+
+The benchmark generates a synthetic valid log file, runs the full pipeline, and reports elapsed time, throughput, and peak Python memory (`tracemalloc`).
+
+## Tests
+
+```bash
+venv/Scripts/python.exe -m pytest -q
+```
+
+Test groups:
+
+- `tests/unit/` — detectors, parsing, risk, correlation, config, logging, models, reporters, filters
+- `tests/integration/` — end-to-end CLI and pipeline behavior, security checks
+- `tests/performance/` — large file time and memory limits
+- `tests/evaluation/` — metrics and dataset labels
+
+## Project Structure
+
+```text
+config/                 Default JSON configuration
+data/                   Sample log file
+datasets/               Labeled normal and attack logs
+docs/                   Architecture and evaluation documentation
+src/log_analyzer/
+    api.py              REST API server
+    benchmark.py        Performance benchmark
+    config.py           Config loading and validation
+    correlation/        Alert/event correlation engine
+    detectors/          Detection rules
+    evaluation.py       Precision, recall and F1 evaluation
+    filters.py          Report filters
+    logging_config.py   Logging setup
+    main.py             Command line interface
+    models.py           Event, Alert and Report models
+    pipeline.py         End-to-end analysis pipeline
+    reporters/          Text, JSON, CSV and HTML reporters
+tests/                  Unit, integration, performance, evaluation tests
+.github/workflows/      GitHub Actions CI
+```
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Status
+
+Phases 1 through 7 of the roadmap are implemented: parsing, detection, risk and threat analysis, data models and configuration, correlation, reporting/CLI/API, and evaluation/documentation/release preparation for v1.0.0.

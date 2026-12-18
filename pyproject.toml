@@ -1,0 +1,9 @@
+[project]
+name = "log-analyzer"
+version = "1.0.0"
+description = "Security log analysis tool with detection, risk scoring, correlation, reporting and a REST API."
+requires-python = ">=3.8"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

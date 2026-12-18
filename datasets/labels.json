@@ -1,0 +1,61 @@
+{
+    "datasets": [
+        {
+            "name": "normal",
+            "log_file": "normal.log",
+            "expected_alerts": []
+        },
+        {
+            "name": "attack",
+            "log_file": "attack.log",
+            "expected_alerts": [
+                {
+                    "source_ip": "203.0.113.10",
+                    "alert_type": "brute_force"
+                },
+                {
+                    "source_ip": "203.0.113.10",
+                    "alert_type": "successful_login_after_failures"
+                },
+                {
+                    "source_ip": "203.0.113.10",
+                    "alert_type": "possible_path_scanning"
+                },
+                {
+                    "source_ip": "203.0.113.20",
+                    "alert_type": "sql_injection"
+                },
+                {
+                    "source_ip": "203.0.113.20",
+                    "alert_type": "xss"
+                },
+                {
+                    "source_ip": "203.0.113.20",
+                    "alert_type": "path_traversal"
+                },
+                {
+                    "source_ip": "203.0.113.20",
+                    "alert_type": "suspicious_user_agent"
+                },
+                {
+                    "source_ip": "203.0.113.30",
+                    "alert_type": "ssh_brute_force"
+                },
+                {
+                    "source_ip": "203.0.113.30",
+                    "alert_type": "ssh_login_after_failures"
+                },
+                {
+                    "alert_type": "distributed_brute_force",
+                    "source_ips": [
+                        "198.51.100.1",
+                        "198.51.100.2",
+                        "198.51.100.3",
+                        "198.51.100.4",
+                        "198.51.100.5"
+                    ]
+                }
+            ]
+        }
+    ]
+}
