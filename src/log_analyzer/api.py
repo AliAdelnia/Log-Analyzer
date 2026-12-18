@@ -1,7 +1,10 @@
 import argparse
+import hmac
 import json
 import logging
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlparse
 
 from src.log_analyzer.config import ConfigError, load_config
@@ -29,6 +32,25 @@ def _to_list(value):
         return list(value)
 
     raise ValueError("Expected a list or comma-separated string.")
+
+
+def _resolve_path(raw_path, allowed_root):
+    root = Path(allowed_root).resolve()
+    candidate = Path(raw_path)
+
+    if not candidate.is_absolute():
+        candidate = root / candidate
+
+    candidate = candidate.resolve()
+
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        raise PermissionError(
+            "Path is outside the allowed directory: {}".format(raw_path)
+        )
+
+    return str(candidate)
 
 
 def _report_content_type(report_format):
@@ -67,6 +89,19 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
     def _send_json(self, status, payload):
         self._send(status, format_json_report(payload))
 
+    def _is_authorized(self):
+        token = getattr(self.server, "auth_token", None)
+
+        if not token:
+            return True
+
+        header = self.headers.get("Authorization", "")
+
+        if not header.startswith("Bearer "):
+            return False
+
+        return hmac.compare_digest(header[len("Bearer "):], token)
+
     def do_GET(self):
         path = urlparse(self.path).path
 
@@ -81,6 +116,10 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
 
         if path != "/analyze":
             self._send_json(404, {"error": "Not found"})
+            return
+
+        if not self._is_authorized():
+            self._send_json(401, {"error": "Unauthorized."})
             return
 
         try:
@@ -117,11 +156,25 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
             return
 
         try:
+            log_file = _resolve_path(log_file, self.server.allowed_root)
             allowlist = _to_list(payload.get("allowlist"))
             blocklist = _to_list(payload.get("blocklist"))
             source_ips = _to_list(payload.get("source_ips"))
             alert_types = _to_list(payload.get("alert_types"))
             config_file = payload.get("config_file")
+
+            if config_file is not None:
+                if not isinstance(config_file, str) or not config_file:
+                    self._send_json(
+                        400,
+                        {"error": "'config_file' must be a path string."}
+                    )
+                    return
+                config_file = _resolve_path(
+                    config_file,
+                    self.server.allowed_root
+                )
+
             config = load_config(config_file)
 
             result = analyze_log_file(
@@ -167,13 +220,42 @@ class AnalyzerHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
+    def __init__(
+        self,
+        server_address,
+        handler_class,
+        allowed_root=None,
+        auth_token=None
+    ):
+        self.allowed_root = str(
+            Path(allowed_root or os.getcwd()).resolve()
+        )
+        self.auth_token = auth_token
+        super().__init__(server_address, handler_class)
 
-def create_server(host="127.0.0.1", port=8080):
-    return AnalyzerHTTPServer((host, port), AnalyzerAPIHandler)
+
+def create_server(host="127.0.0.1", port=8080, allowed_root=None, auth_token=None):
+    if allowed_root is None:
+        allowed_root = os.getcwd()
+
+    if auth_token is None:
+        auth_token = os.environ.get("LOG_ANALYZER_API_TOKEN") or None
+
+    return AnalyzerHTTPServer(
+        (host, port),
+        AnalyzerAPIHandler,
+        allowed_root=allowed_root,
+        auth_token=auth_token
+    )
 
 
-def run_server(host="127.0.0.1", port=8080):
-    server = create_server(host, port)
+def run_server(host="127.0.0.1", port=8080, allowed_root=None, auth_token=None):
+    server = create_server(
+        host,
+        port,
+        allowed_root=allowed_root,
+        auth_token=auth_token
+    )
 
     logger.info(
         "API server listening on http://%s:%s",
@@ -206,11 +288,32 @@ def main(argv=None):
         default=8080,
         help="Port to bind (default: 8080)"
     )
+    parser.add_argument(
+        "--allowed-dir",
+        default=None,
+        help=(
+            "Directory the API may read log and config files from "
+            "(default: current directory)"
+        )
+    )
+    parser.add_argument(
+        "--token",
+        default=None,
+        help=(
+            "Require this bearer token (default: "
+            "LOG_ANALYZER_API_TOKEN environment variable)"
+        )
+    )
 
     args = parser.parse_args(argv)
 
     configure_logging(level="INFO")
-    run_server(args.host, args.port)
+    run_server(
+        args.host,
+        args.port,
+        allowed_root=args.allowed_dir,
+        auth_token=args.token
+    )
 
     return 0
 

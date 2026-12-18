@@ -9,8 +9,8 @@ from src.log_analyzer.api import create_server
 
 
 @pytest.fixture
-def api_base_url():
-    server = create_server(port=0)
+def api_base_url(tmp_path):
+    server = create_server(port=0, allowed_root=str(tmp_path))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 

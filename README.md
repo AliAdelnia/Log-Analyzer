@@ -31,13 +31,17 @@ Log Analyzer is a security log analysis tool written in Python. It parses web ac
 
 ```bash
 python -m venv venv
+
 # Windows
 venv\Scripts\python.exe -m pip install -r requirements.txt
-# Linux / macOS
-# venv/bin/python -m pip install -r requirements.txt
+venv\Scripts\python.exe -m src.log_analyzer.main data/sample.log
 
-venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log
+# Linux / macOS
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m src.log_analyzer.main data/sample.log
 ```
+
+Other examples use the Windows path `venv/Scripts/python.exe`. On Linux or macOS, replace it with `venv/bin/python`.
 
 Show a JSON report:
 
@@ -118,6 +122,29 @@ Start the server:
 venv/Scripts/python.exe -m src.log_analyzer.api --host 127.0.0.1 --port 8080
 ```
 
+Options:
+
+| Option | Description |
+| --- | --- |
+| `--host` | Host to bind. Default: `127.0.0.1`. |
+| `--port` | Port to bind. Default: `8080`. |
+| `--allowed-dir PATH` | Directory the API may read log and config files from. Default: current directory. |
+| `--token TOKEN` | Require this bearer token on `/analyze`. Default: `LOG_ANALYZER_API_TOKEN` environment variable. |
+
+File access: the API only reads files inside the allowed directory. Paths outside it are rejected with status `403`. Keep `--host 127.0.0.1` unless you also set a token.
+
+Authentication is off by default. To require a token, set `--token` or the `LOG_ANALYZER_API_TOKEN` environment variable. Then every `POST /analyze` request needs the header `Authorization: Bearer <token>`. `GET /health` stays open.
+
+```bash
+export LOG_ANALYZER_API_TOKEN=your-secret-token
+curl -X POST http://127.0.0.1:8080/analyze \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LOG_ANALYZER_API_TOKEN" \
+  -d '{"log_file": "data/sample.log", "format": "json"}'
+```
+
+On Windows use `set LOG_ANALYZER_API_TOKEN=your-secret-token`.
+
 Endpoints:
 
 - `GET /health` returns `{"status": "ok"}`.
@@ -127,9 +154,9 @@ Request body fields for `POST /analyze`:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `log_file` | yes | Path to the log file. |
+| `log_file` | yes | Path to the log file. Must be inside `--allowed-dir`. |
 | `allowlist`, `blocklist` | no | Lists of IPs or CIDR ranges. |
-| `config_file` | no | Path to a JSON config file. |
+| `config_file` | no | Path to a JSON config file. Must be inside `--allowed-dir`. |
 | `source_ips`, `alert_types` | no | Report filters. |
 | `min_severity` | no | Minimum alert severity. |
 | `format` | no | `json` (default), `csv`, or `html`. |
@@ -142,7 +169,7 @@ curl -X POST http://127.0.0.1:8080/analyze \
   -d '{"log_file": "data/sample.log", "format": "json"}'
 ```
 
-Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `403` for permission errors, `404` for missing files or routes, and `500` for unexpected errors.
+Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `401` for a missing or invalid token, `403` for permission errors or files outside the allowed directory, `404` for missing files or routes, and `500` for unexpected errors.
 
 ## Evaluation
 
