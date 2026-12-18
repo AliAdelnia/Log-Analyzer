@@ -1,6 +1,6 @@
 
-from src.log_analyzer.parser import parse_log_line
-from src.log_analyzer.normalizer import normalize_event
+from log_analyzer.parser import parse_log_line
+from log_analyzer.normalizer import normalize_event
 
 
 def test_normalize_valid_event():

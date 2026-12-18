@@ -1,7 +1,7 @@
-from src.log_analyzer.reporters.csv_reporter import format_csv_report
-from src.log_analyzer.reporters.html_reporter import format_html_report
-from src.log_analyzer.reporters.json_reporter import format_json_report
-from src.log_analyzer.reporters.text_reporter import format_text_report
+from log_analyzer.reporters.csv_reporter import format_csv_report
+from log_analyzer.reporters.html_reporter import format_html_report
+from log_analyzer.reporters.json_reporter import format_json_report
+from log_analyzer.reporters.text_reporter import format_text_report
 
 
 REPORTERS = {

@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from src.log_analyzer.logging_config import configure_logging
+from log_analyzer.logging_config import configure_logging
 
 
 def test_configure_logging_writes_messages_to_file(tmp_path):

@@ -2,7 +2,7 @@
 from collections import defaultdict, Counter
 from datetime import timedelta
 
-from src.log_analyzer.detectors.evidence import format_event_evidence
+from log_analyzer.detectors.evidence import format_event_evidence
 
 
 def _window_evidence(events, first_seen, last_seen):

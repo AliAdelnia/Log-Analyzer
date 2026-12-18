@@ -3,15 +3,16 @@ import hmac
 import json
 import logging
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from src.log_analyzer.config import ConfigError, load_config
-from src.log_analyzer.filters import filter_report
-from src.log_analyzer.logging_config import configure_logging
-from src.log_analyzer.pipeline import analyze_log_file
-from src.log_analyzer.reporters import (
+from log_analyzer.config import ConfigError, load_config
+from log_analyzer.filters import filter_report
+from log_analyzer.logging_config import configure_logging
+from log_analyzer.pipeline import analyze_log_file
+from log_analyzer.reporters import (
     format_csv_report,
     format_html_report,
     format_json_report
@@ -19,6 +20,15 @@ from src.log_analyzer.reporters import (
 
 
 logger = logging.getLogger("log_analyzer.api")
+
+MAX_BODY_SIZE = 1 * 1024 * 1024
+MAX_LOG_FILE_SIZE = 50 * 1024 * 1024
+REQUEST_TIMEOUT_SECONDS = 30
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+class RequestTooLarge(Exception):
+    pass
 
 
 def _to_list(value):
@@ -74,6 +84,9 @@ def format_api_report(result, report_format):
 
 
 class AnalyzerAPIHandler(BaseHTTPRequestHandler):
+    timeout = REQUEST_TIMEOUT_SECONDS
+    server_version = "LogAnalyzerAPI/1.0"
+
     def log_message(self, format, *args):
         logger.info("%s - %s", self.address_string(), format % args)
 
@@ -83,6 +96,7 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(data)
 
@@ -122,13 +136,34 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
             self._send_json(401, {"error": "Unauthorized."})
             return
 
+        content_length_header = self.headers.get("Content-Length")
+
+        if content_length_header is None:
+            self._send_json(411, {"error": "Content-Length header is required."})
+            return
+
         try:
-            content_length = int(self.headers.get("Content-Length", "0"))
+            content_length = int(content_length_header)
         except ValueError:
             self._send_json(400, {"error": "Invalid Content-Length."})
             return
 
-        raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+        if content_length < 0:
+            self._send_json(400, {"error": "Invalid Content-Length."})
+            return
+
+        if content_length > MAX_BODY_SIZE:
+            self._send_json(
+                413,
+                {"error": "Request body too large."}
+            )
+            return
+
+        try:
+            raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+        except OSError:
+            self._send_json(400, {"error": "Failed to read request body."})
+            return
 
         try:
             payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
@@ -175,6 +210,14 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
                     self.server.allowed_root
                 )
 
+            if os.path.isfile(log_file):
+                if os.path.getsize(log_file) > MAX_LOG_FILE_SIZE:
+                    raise RequestTooLarge(
+                        "Log file is larger than the {} byte limit.".format(
+                            MAX_LOG_FILE_SIZE
+                        )
+                    )
+
             config = load_config(config_file)
 
             result = analyze_log_file(
@@ -194,6 +237,9 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
 
         except ConfigError as error:
             self._send_json(400, {"error": str(error)})
+            return
+        except RequestTooLarge as error:
+            self._send_json(413, {"error": str(error)})
             return
         except FileNotFoundError:
             self._send_json(
@@ -240,6 +286,12 @@ def create_server(host="127.0.0.1", port=8080, allowed_root=None, auth_token=Non
 
     if auth_token is None:
         auth_token = os.environ.get("LOG_ANALYZER_API_TOKEN") or None
+
+    if host.lower() not in LOCAL_HOSTS and not auth_token:
+        raise ValueError(
+            "Refusing to bind to non-local host '{}' without an API token. "
+            "Set --token or LOG_ANALYZER_API_TOKEN.".format(host)
+        )
 
     return AnalyzerHTTPServer(
         (host, port),
@@ -308,12 +360,17 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     configure_logging(level="INFO")
-    run_server(
-        args.host,
-        args.port,
-        allowed_root=args.allowed_dir,
-        auth_token=args.token
-    )
+
+    try:
+        run_server(
+            args.host,
+            args.port,
+            allowed_root=args.allowed_dir,
+            auth_token=args.token
+        )
+    except ValueError as error:
+        print("Error: {}".format(error), file=sys.stderr)
+        return 2
 
     return 0
 

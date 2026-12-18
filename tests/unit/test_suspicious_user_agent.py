@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.suspicious_user_agent import (
+from log_analyzer.detectors.suspicious_user_agent import (
     detect_suspicious_user_agent
 )
 

@@ -27,8 +27,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Install package
+        run: |
+          python -m pip install .
+          python -c "import log_analyzer.api"
+
       - name: Run tests
         run: python -m pytest -q
 
       - name: Run evaluation
-        run: python -m src.log_analyzer.evaluation datasets/labels.json
+        run: python -m log_analyzer.evaluation datasets/labels.json

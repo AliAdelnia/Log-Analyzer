@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.log_analyzer.correlation import correlate_alerts, get_alert_stage
+from log_analyzer.correlation import correlate_alerts, get_alert_stage
 
 
 def make_alert(

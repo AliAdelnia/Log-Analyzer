@@ -1,6 +1,6 @@
 import sys
 
-from src.log_analyzer.main import main
+from log_analyzer.main import main
 
 
 def test_cli_saves_report_to_file(tmp_path, monkeypatch, capsys):

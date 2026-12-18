@@ -1,4 +1,4 @@
-from src.log_analyzer.parser import parse_ssh_log_line
+from log_analyzer.parser import parse_ssh_log_line
 
 
 def test_parse_ssh_failed_password():

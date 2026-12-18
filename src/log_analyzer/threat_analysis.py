@@ -1,4 +1,4 @@
-from src.log_analyzer.risk_scoring import get_alert_source_ips
+from log_analyzer.risk_scoring import get_alert_source_ips
 
 
 THREAT_CATEGORIES = {

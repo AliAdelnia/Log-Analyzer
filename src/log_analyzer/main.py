@@ -1,11 +1,11 @@
 import argparse
 import sys
 
-from src.log_analyzer.pipeline import analyze_log_file
-from src.log_analyzer.config import load_config, ConfigError
-from src.log_analyzer.logging_config import configure_logging
-from src.log_analyzer.filters import filter_report
-from src.log_analyzer.reporters import get_reporter
+from log_analyzer.pipeline import analyze_log_file
+from log_analyzer.config import load_config, ConfigError
+from log_analyzer.logging_config import configure_logging
+from log_analyzer.filters import filter_report
+from log_analyzer.reporters import get_reporter
 
 
 def create_argument_parser():

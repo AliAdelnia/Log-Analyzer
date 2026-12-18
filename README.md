@@ -33,12 +33,14 @@ Log Analyzer is a security log analysis tool written in Python. It parses web ac
 python -m venv venv
 
 # Windows
-venv\Scripts\python.exe -m pip install -r requirements.txt
-venv\Scripts\python.exe -m src.log_analyzer.main data/sample.log
+venv\Scripts\python.exe -m pip install .
+venv\Scripts\python.exe -m log_analyzer.main data/sample.log
 
 # Linux / macOS
-venv/bin/python -m pip install -r requirements.txt
-venv/bin/python -m src.log_analyzer.main data/sample.log
+venv/bin/python -m pip install .
+venv/bin/python -m log_analyzer.main data/sample.log
+
+For development, install the test dependency too: `pip install -r requirements.txt`.
 ```
 
 Other examples use the Windows path `venv/Scripts/python.exe`. On Linux or macOS, replace it with `venv/bin/python`.
@@ -46,19 +48,19 @@ Other examples use the Windows path `venv/Scripts/python.exe`. On Linux or macOS
 Show a JSON report:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format json
+venv/Scripts/python.exe -m log_analyzer.main data/sample.log --format json
 ```
 
 Save an HTML report:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format html --output report.html
+venv/Scripts/python.exe -m log_analyzer.main data/sample.log --format html --output report.html
 ```
 
 ## CLI Usage
 
 ```text
-python -m src.log_analyzer.main <log_file> [options]
+python -m log_analyzer.main <log_file> [options]
 ```
 
 | Option | Description |
@@ -78,11 +80,11 @@ Examples:
 
 ```bash
 # Filter report output
-python -m src.log_analyzer.main data/sample.log --format json \
+python -m log_analyzer.main data/sample.log --format json \
   --ip 192.168.1.10 --min-severity high
 
 # Use custom thresholds
-python -m src.log_analyzer.main data/sample.log --config config/default.json --verbose
+python -m log_analyzer.main data/sample.log --config config/default.json --verbose
 ```
 
 Exit codes: `0` on success, `1` on input, config, or output errors.
@@ -119,7 +121,7 @@ All settings must be positive numbers. Unknown sections, detectors, or settings 
 Start the server:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.api --host 127.0.0.1 --port 8080
+venv/Scripts/python.exe -m log_analyzer.api --host 127.0.0.1 --port 8080
 ```
 
 Options:
@@ -131,9 +133,11 @@ Options:
 | `--allowed-dir PATH` | Directory the API may read log and config files from. Default: current directory. |
 | `--token TOKEN` | Require this bearer token on `/analyze`. Default: `LOG_ANALYZER_API_TOKEN` environment variable. |
 
-File access: the API only reads files inside the allowed directory. Paths outside it are rejected with status `403`. Keep `--host 127.0.0.1` unless you also set a token.
+File access: the API only reads files inside the allowed directory. Paths outside it are rejected with status `403`, including symlinks that point outside it.
 
-Authentication is off by default. To require a token, set `--token` or the `LOG_ANALYZER_API_TOKEN` environment variable. Then every `POST /analyze` request needs the header `Authorization: Bearer <token>`. `GET /health` stays open.
+Authentication: the API binds to `127.0.0.1` by default and a token is optional on local hosts. If `--host` is not `127.0.0.1`, `localhost`, or `::1`, the server refuses to start without a token. To require a token, set `--token` or the `LOG_ANALYZER_API_TOKEN` environment variable. Then every `POST /analyze` request needs the header `Authorization: Bearer <token>`. `GET /health` stays open.
+
+Limits: request body is limited to 1 MB (`413`), log files to 50 MB (`413`), and each client connection has a 30 second timeout. For a public deployment, put the API behind a reverse proxy such as Nginx with HTTPS.
 
 ```bash
 export LOG_ANALYZER_API_TOKEN=your-secret-token
@@ -169,7 +173,7 @@ curl -X POST http://127.0.0.1:8080/analyze \
   -d '{"log_file": "data/sample.log", "format": "json"}'
 ```
 
-Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `401` for a missing or invalid token, `403` for permission errors or files outside the allowed directory, `404` for missing files or routes, and `500` for unexpected errors.
+Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `401` for a missing or invalid token, `403` for permission errors or files outside the allowed directory, `404` for missing files or routes, `411` for a missing `Content-Length`, `413` for a body or log file that is too large, and `500` for unexpected errors.
 
 ## Evaluation
 
@@ -182,7 +186,7 @@ The `datasets/` folder contains:
 Run the evaluation:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.evaluation datasets/labels.json
+venv/Scripts/python.exe -m log_analyzer.evaluation datasets/labels.json
 ```
 
 The command prints precision, recall, F1 score, and missed or unexpected alerts per dataset. It exits with code `1` when any alert is missed or unexpected. See [docs/EVALUATION.md](docs/EVALUATION.md) for details and current results.
@@ -190,7 +194,7 @@ The command prints precision, recall, F1 score, and missed or unexpected alerts 
 ## Performance Benchmark
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.benchmark 5000
+venv/Scripts/python.exe -m log_analyzer.benchmark 5000
 ```
 
 The benchmark generates a synthetic valid log file, runs the full pipeline, and reports elapsed time, throughput, and peak Python memory (`tracemalloc`).
@@ -198,6 +202,7 @@ The benchmark generates a synthetic valid log file, runs the full pipeline, and 
 ## Tests
 
 ```bash
+venv/Scripts/python.exe -m pip install -r requirements.txt
 venv/Scripts/python.exe -m pytest -q
 ```
 

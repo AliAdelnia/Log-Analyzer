@@ -40,7 +40,7 @@ When a denominator is zero, the value is reported as `0.0`.
 Run:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.evaluation datasets/labels.json
+venv/Scripts/python.exe -m log_analyzer.evaluation datasets/labels.json
 ```
 
 Current result on the included datasets:
@@ -66,7 +66,7 @@ The command exits with code `1` if any dataset has a missed or unexpected alert.
 Run:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.benchmark 5000
+venv/Scripts/python.exe -m log_analyzer.benchmark 5000
 ```
 
 Example result on the development machine (Windows, Python 3.8, with `tracemalloc` enabled):

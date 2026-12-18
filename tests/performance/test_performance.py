@@ -1,4 +1,4 @@
-from src.log_analyzer.benchmark import benchmark_analysis
+from log_analyzer.benchmark import benchmark_analysis
 
 
 def test_analysis_of_large_log_file_is_within_limits(tmp_path):

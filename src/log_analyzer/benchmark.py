@@ -5,7 +5,7 @@ import time
 import tracemalloc
 from pathlib import Path
 
-from src.log_analyzer.pipeline import analyze_log_file
+from log_analyzer.pipeline import analyze_log_file
 
 
 def generate_log_file(file_path, line_count=10000):

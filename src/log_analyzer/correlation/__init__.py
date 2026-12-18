@@ -1,4 +1,4 @@
-from src.log_analyzer.correlation.engine import (
+from log_analyzer.correlation.engine import (
     ALERT_STAGES,
     correlate_alerts,
     get_alert_stage

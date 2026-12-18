@@ -1,5 +1,5 @@
 
-from src.log_analyzer.pipeline import analyze_log_file
+from log_analyzer.pipeline import analyze_log_file
 
 
 def test_pipeline_detects_brute_force(tmp_path):
@@ -291,7 +291,7 @@ def test_pipeline_detects_ssh_authentication_attack(tmp_path):
 
 
 def test_pipeline_uses_configured_thresholds(tmp_path):
-    from src.log_analyzer.config import load_config
+    from log_analyzer.config import load_config
 
     log_file = tmp_path / "login.log"
     config_file = tmp_path / "config.json"
@@ -353,7 +353,7 @@ def test_pipeline_correlates_multi_stage_attack_with_timeline(tmp_path):
 
 
 def test_pipeline_uses_correlation_window_config(tmp_path):
-    from src.log_analyzer.config import load_config
+    from log_analyzer.config import load_config
 
     log_file = tmp_path / "split.log"
     config_file = tmp_path / "config.json"

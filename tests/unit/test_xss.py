@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.xss import detect_xss
+from log_analyzer.detectors.xss import detect_xss
 
 
 def create_event(ip, seconds, resource):

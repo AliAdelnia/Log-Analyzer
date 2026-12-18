@@ -1,14 +1,29 @@
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
-from src.log_analyzer.api import create_server
-from src.log_analyzer.pipeline import analyze_log_file
-from src.log_analyzer.reporters import format_html_report
+import log_analyzer.api as api_module
+from log_analyzer.api import MAX_BODY_SIZE, create_server
+
+
+def post_json(url, payload):
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    return urllib.request.urlopen(request)
+from log_analyzer.pipeline import analyze_log_file
+from log_analyzer.reporters import format_html_report
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -167,3 +182,153 @@ def test_api_requires_bearer_token_when_configured(tmp_path):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def _raw_request(base_url, data):
+    parsed = urlparse(base_url)
+
+    with socket.create_connection((parsed.hostname, parsed.port), timeout=5) as sock:
+        sock.sendall(data)
+        sock.shutdown(socket.SHUT_WR)
+        chunks = []
+
+        while True:
+            chunk = sock.recv(4096)
+
+            if not chunk:
+                break
+
+            chunks.append(chunk)
+
+    return b"".join(chunks)
+
+
+def _post_bytes(base_url, data):
+    request = urllib.request.Request(
+        base_url + "/analyze",
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    return urllib.request.urlopen(request)
+
+
+def test_api_rejects_too_large_body(api_base_url):
+    body = b"{" + b" " * MAX_BODY_SIZE + b"}"
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        _post_bytes(api_base_url, body)
+
+    assert error.value.code == 413
+
+
+def test_api_rejects_huge_declared_content_length(api_base_url):
+    response = _raw_request(
+        api_base_url,
+        b"POST /analyze HTTP/1.1\r\n"
+        b"Host: localhost\r\n"
+        b"Content-Length: 999999999\r\n"
+        b"\r\n"
+    )
+
+    assert response.startswith(b"HTTP/1.")
+    assert b" 413 " in response.split(b"\r\n", 1)[0]
+
+
+def test_api_rejects_negative_content_length(api_base_url):
+    response = _raw_request(
+        api_base_url,
+        b"POST /analyze HTTP/1.1\r\n"
+        b"Host: localhost\r\n"
+        b"Content-Length: -5\r\n"
+        b"\r\n"
+    )
+
+    assert response.startswith(b"HTTP/1.")
+    assert b" 400 " in response.split(b"\r\n", 1)[0]
+
+
+def test_api_rejects_missing_content_length(api_base_url):
+    response = _raw_request(
+        api_base_url,
+        b"POST /analyze HTTP/1.1\r\n"
+        b"Host: localhost\r\n"
+        b"\r\n"
+    )
+
+    assert response.startswith(b"HTTP/1.")
+    assert b" 411 " in response.split(b"\r\n", 1)[0]
+
+
+def test_api_rejects_empty_body(api_base_url):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        _post_bytes(api_base_url, b"")
+
+    assert error.value.code == 400
+
+
+def test_api_rejects_invalid_min_severity(api_base_url, tmp_path):
+    log_file = tmp_path / "sample.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n',
+        encoding="utf-8"
+    )
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(
+            api_base_url + "/analyze",
+            {"log_file": str(log_file), "min_severity": "extreme"}
+        )
+
+    assert error.value.code == 400
+
+
+def test_api_rejects_oversized_log_file(api_base_url, tmp_path, monkeypatch):
+    monkeypatch.setattr(api_module, "MAX_LOG_FILE_SIZE", 10)
+    log_file = tmp_path / "big.log"
+    log_file.write_text("x" * 100, encoding="utf-8")
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(api_base_url + "/analyze", {"log_file": str(log_file)})
+
+    assert error.value.code == 413
+
+
+def test_api_rejects_symlink_outside_allowed_directory(api_base_url, tmp_path):
+    outside = tmp_path.parent / "outside-symlink-target.log"
+    outside.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n',
+        encoding="utf-8"
+    )
+    link = tmp_path / "link.log"
+
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks are not available on this system.")
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(api_base_url + "/analyze", {"log_file": str(link)})
+
+    assert error.value.code == 403
+
+
+def test_api_rejects_huge_header(api_base_url):
+    response = _raw_request(
+        api_base_url,
+        b"POST /analyze HTTP/1.1\r\n"
+        b"Host: localhost\r\n"
+        b"X-Large: " + b"a" * 100000 + b"\r\n"
+        b"Content-Length: 0\r\n"
+        b"\r\n"
+    )
+
+    assert response == b"" or b" 431 " in response.split(b"\r\n", 1)[0]
+
+
+def test_create_server_requires_token_for_non_local_host():
+    with pytest.raises(ValueError):
+        create_server(host="0.0.0.0", port=0, auth_token=None)

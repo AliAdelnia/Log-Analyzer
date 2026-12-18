@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.log_analyzer.models import Alert, Event, Report
+from log_analyzer.models import Alert, Event, Report
 
 
 def test_event_round_trip():

@@ -1,4 +1,4 @@
-from src.log_analyzer.reporters import (
+from log_analyzer.reporters import (
     format_csv_report,
     format_html_report,
     format_json_report,

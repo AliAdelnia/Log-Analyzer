@@ -1,7 +1,7 @@
 
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.suspicious_ip import (
+from log_analyzer.detectors.suspicious_ip import (
     detect_suspicious_ip
 )
 

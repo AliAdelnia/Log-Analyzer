@@ -5,7 +5,7 @@ import urllib.request
 
 import pytest
 
-from src.log_analyzer.api import create_server
+from log_analyzer.api import create_server
 
 
 @pytest.fixture

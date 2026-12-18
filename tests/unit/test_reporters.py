@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.log_analyzer.reporters import (
+from log_analyzer.reporters import (
     format_json_report,
     format_text_report,
     get_reporter
@@ -30,7 +30,7 @@ def test_json_reporter_formats_dates():
 
 
 def test_get_reporter_returns_csv_and_html_formatters():
-    from src.log_analyzer.reporters import (
+    from log_analyzer.reporters import (
         format_csv_report,
         format_html_report
     )
@@ -44,7 +44,7 @@ def test_csv_reporter_formats_alerts_as_rows():
     import io
     from datetime import datetime
 
-    from src.log_analyzer.reporters import format_csv_report
+    from log_analyzer.reporters import format_csv_report
 
     output = format_csv_report({
         "alerts": [
@@ -74,7 +74,7 @@ def test_csv_reporter_without_alerts_returns_header_only():
     import csv
     import io
 
-    from src.log_analyzer.reporters import format_csv_report
+    from log_analyzer.reporters import format_csv_report
 
     output = format_csv_report({"alerts": []})
     rows = list(csv.DictReader(io.StringIO(output)))
@@ -86,7 +86,7 @@ def test_csv_reporter_without_alerts_returns_header_only():
 def test_html_reporter_contains_sections_and_escapes_content():
     from datetime import datetime
 
-    from src.log_analyzer.reporters import format_html_report
+    from log_analyzer.reporters import format_html_report
 
     report = format_html_report({
         "total_lines": 10,

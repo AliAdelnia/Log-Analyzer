@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from src.log_analyzer.risk_scoring import calculate_risk
-from src.log_analyzer.threat_analysis import build_threats, classify_threat
+from log_analyzer.risk_scoring import calculate_risk
+from log_analyzer.threat_analysis import build_threats, classify_threat
 
 
 def test_single_category_alert_types():

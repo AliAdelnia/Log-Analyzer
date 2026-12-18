@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.path_traversal import detect_path_traversal
+from log_analyzer.detectors.path_traversal import detect_path_traversal
 
 
 def create_event(ip, seconds, resource):

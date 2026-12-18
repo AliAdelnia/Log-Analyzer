@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.ip_policy import (
+from log_analyzer.ip_policy import (
     ip_in_list,
     filter_events_by_allowlist,
     detect_blocklisted_activity

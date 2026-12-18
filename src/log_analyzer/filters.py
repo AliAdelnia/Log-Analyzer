@@ -1,8 +1,8 @@
 import copy
 
-from src.log_analyzer.risk_scoring import calculate_risk
-from src.log_analyzer.threat_analysis import build_threats
-from src.log_analyzer.correlation import get_alert_stage
+from log_analyzer.risk_scoring import calculate_risk
+from log_analyzer.threat_analysis import build_threats
+from log_analyzer.correlation import get_alert_stage
 
 
 SEVERITY_RANK = {

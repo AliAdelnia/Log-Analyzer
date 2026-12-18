@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import src.log_analyzer as log_analyzer
+import log_analyzer as log_analyzer
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -27,4 +27,6 @@ def test_github_actions_ci_workflow_exists():
     content = workflow.read_text(encoding="utf-8")
 
     assert "pytest" in content
-    assert "src.log_analyzer.evaluation" in content
+    assert "log_analyzer.evaluation" in content
+    assert "pip install ." in content
+    assert "import log_analyzer.api" in content

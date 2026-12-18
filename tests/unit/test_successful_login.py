@@ -1,7 +1,7 @@
 
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.successful_login import (
+from log_analyzer.detectors.successful_login import (
     detect_successful_login_after_failures
 )
 

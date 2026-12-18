@@ -1,5 +1,5 @@
 
-from src.log_analyzer.parser import parse_log_line
+from log_analyzer.parser import parse_log_line
 
 
 def test_parse_valid_log():

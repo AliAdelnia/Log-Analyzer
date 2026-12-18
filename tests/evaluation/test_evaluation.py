@@ -1,9 +1,10 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from src.log_analyzer.evaluation import (
+from log_analyzer.evaluation import (
     alert_key,
     compute_metrics,
     evaluate_dataset,
@@ -108,14 +109,18 @@ def test_evaluate_suite_reports_overall_metrics():
 
 
 def test_evaluation_cli_exits_zero_for_matching_labels():
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(PROJECT_ROOT / "src")
+
     completed = subprocess.run(
         [
             sys.executable,
             "-m",
-            "src.log_analyzer.evaluation",
+            "log_analyzer.evaluation",
             str(DATASETS_DIR / "labels.json")
         ],
         cwd=str(PROJECT_ROOT),
+        env=env,
         capture_output=True,
         text=True
     )

@@ -2,7 +2,7 @@ import json
 import sys
 from pathlib import Path
 
-from src.log_analyzer.pipeline import analyze_log_file
+from log_analyzer.pipeline import analyze_log_file
 
 
 def compute_metrics(true_positives, false_positives, false_negatives):
@@ -145,7 +145,7 @@ def main(argv=None):
 
     if not argv:
         print(
-            "Usage: python -m src.log_analyzer.evaluation "
+            "Usage: python -m log_analyzer.evaluation "
             "<labels.json>"
         )
         return 2

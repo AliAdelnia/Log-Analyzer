@@ -1,41 +1,41 @@
 import logging
 
-from src.log_analyzer.parser import parse_log_line, parse_ssh_log_line
-from src.log_analyzer.normalizer import (
+from log_analyzer.parser import parse_log_line, parse_ssh_log_line
+from log_analyzer.normalizer import (
     normalize_event,
     normalize_ssh_event
 )
-from src.log_analyzer.detectors.brute_force import detect_brute_force
-from src.log_analyzer.detectors.suspicious_ip import detect_suspicious_ip
-from src.log_analyzer.detectors.distributed_attack import (
+from log_analyzer.detectors.brute_force import detect_brute_force
+from log_analyzer.detectors.suspicious_ip import detect_suspicious_ip
+from log_analyzer.detectors.distributed_attack import (
     detect_distributed_attack
 )
-from src.log_analyzer.detectors.sql_injection import detect_sql_injection
-from src.log_analyzer.detectors.xss import detect_xss
-from src.log_analyzer.detectors.path_traversal import detect_path_traversal
-from src.log_analyzer.detectors.suspicious_user_agent import (
+from log_analyzer.detectors.sql_injection import detect_sql_injection
+from log_analyzer.detectors.xss import detect_xss
+from log_analyzer.detectors.path_traversal import detect_path_traversal
+from log_analyzer.detectors.suspicious_user_agent import (
     detect_suspicious_user_agent
 )
-from src.log_analyzer.detectors.ssh_auth import (
+from log_analyzer.detectors.ssh_auth import (
     detect_ssh_brute_force,
     detect_ssh_successful_login
 )
-from src.log_analyzer.risk_scoring import calculate_risk
-from src.log_analyzer.threat_analysis import build_threats
-from src.log_analyzer.ip_policy import (
+from log_analyzer.risk_scoring import calculate_risk
+from log_analyzer.threat_analysis import build_threats
+from log_analyzer.ip_policy import (
     filter_events_by_allowlist,
     detect_blocklisted_activity
 )
-from src.log_analyzer.detectors.successful_login import (
+from log_analyzer.detectors.successful_login import (
     detect_successful_login_after_failures
 )
-from src.log_analyzer.config import (
+from log_analyzer.config import (
     load_config,
     get_detector_settings,
     get_correlation_settings
 )
-from src.log_analyzer.correlation import correlate_alerts
-from src.log_analyzer.models import Report
+from log_analyzer.correlation import correlate_alerts
+from log_analyzer.models import Report
 
 logger = logging.getLogger("log_analyzer.pipeline")
 

@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from src.log_analyzer.reporter import (
+from log_analyzer.reporter import (
     format_text_report,
     format_json_report
 )

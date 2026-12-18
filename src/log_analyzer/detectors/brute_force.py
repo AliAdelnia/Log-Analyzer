@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from src.log_analyzer.detectors.evidence import format_event_evidence
+from log_analyzer.detectors.evidence import format_event_evidence
 
 
 def _build_alert(ip, burst_events):

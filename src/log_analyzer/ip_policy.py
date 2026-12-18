@@ -1,7 +1,7 @@
 import ipaddress
 from collections import defaultdict
 
-from src.log_analyzer.detectors.evidence import format_event_evidence
+from log_analyzer.detectors.evidence import format_event_evidence
 
 
 def ip_in_list(ip, entries):

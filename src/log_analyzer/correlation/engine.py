@@ -1,8 +1,8 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.evidence import format_event_evidence
-from src.log_analyzer.risk_scoring import get_alert_source_ips
+from log_analyzer.detectors.evidence import format_event_evidence
+from log_analyzer.risk_scoring import get_alert_source_ips
 
 
 ALERT_STAGES = {

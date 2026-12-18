@@ -1,7 +1,7 @@
 
 import pytest
 
-from src.log_analyzer.risk_scoring import calculate_risk
+from log_analyzer.risk_scoring import calculate_risk
 
 
 def test_calculate_high_risk():

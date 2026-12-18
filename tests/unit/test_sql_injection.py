@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.sql_injection import detect_sql_injection
+from log_analyzer.detectors.sql_injection import detect_sql_injection
 
 
 def create_event(ip, seconds, resource):

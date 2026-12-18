@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from src.log_analyzer.filters import filter_report
+from log_analyzer.filters import filter_report
 
 
 def make_result():

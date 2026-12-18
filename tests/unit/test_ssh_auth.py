@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.ssh_auth import (
+from log_analyzer.detectors.ssh_auth import (
     detect_ssh_brute_force,
     detect_ssh_successful_login
 )

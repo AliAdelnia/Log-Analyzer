@@ -1,7 +1,7 @@
 
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.distributed_attack import (detect_distributed_attack)
+from log_analyzer.detectors.distributed_attack import (detect_distributed_attack)
 
 
 def create_event(ip, seconds, status=401, method="POST",resource="/login"):

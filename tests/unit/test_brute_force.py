@@ -1,7 +1,7 @@
 
 from datetime import datetime, timedelta
 
-from src.log_analyzer.detectors.brute_force import (
+from log_analyzer.detectors.brute_force import (
     detect_brute_force
 )
 

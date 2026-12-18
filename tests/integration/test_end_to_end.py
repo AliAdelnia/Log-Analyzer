@@ -2,8 +2,8 @@ import json
 import sys
 from pathlib import Path
 
-from src.log_analyzer.main import main
-from src.log_analyzer.pipeline import analyze_log_file
+from log_analyzer.main import main
+from log_analyzer.pipeline import analyze_log_file
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

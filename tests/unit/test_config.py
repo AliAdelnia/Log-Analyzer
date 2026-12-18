@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.log_analyzer.config import (
+from log_analyzer.config import (
     ConfigError,
     DEFAULT_CONFIG,
     get_detector_settings,
