@@ -16,6 +16,12 @@ __pycache__/
 # Environment variables
 .env
 
+# Generated reports
+reports/
+
+# Tool state
+.freebuff/
+
 # Operating system
 .DS_Store
 Thumbs.db

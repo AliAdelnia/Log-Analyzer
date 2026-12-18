@@ -48,7 +48,7 @@ venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format json
 Save an HTML report:
 
 ```bash
-venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format html --output reports/report.html
+venv/Scripts/python.exe -m src.log_analyzer.main data/sample.log --format html --output report.html
 ```
 
 ## CLI Usage
