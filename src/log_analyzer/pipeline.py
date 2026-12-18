@@ -29,7 +29,12 @@ from src.log_analyzer.ip_policy import (
 from src.log_analyzer.detectors.successful_login import (
     detect_successful_login_after_failures
 )
-from src.log_analyzer.config import load_config, get_detector_settings
+from src.log_analyzer.config import (
+    load_config,
+    get_detector_settings,
+    get_correlation_settings
+)
+from src.log_analyzer.correlation import correlate_alerts
 from src.log_analyzer.models import Report
 
 logger = logging.getLogger("log_analyzer.pipeline")
@@ -132,6 +137,12 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None, config=None):
     )
     risk_results = calculate_risk(all_alerts)
     threats = build_threats(all_alerts, risk_results)
+    correlations = correlate_alerts(
+        all_alerts,
+        events,
+        risk_results,
+        **get_correlation_settings(config)
+    )
 
     malformed_percentage = (
         (malformed_lines / total_lines) * 100
@@ -150,7 +161,9 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None, config=None):
         "total_alerts": len(all_alerts),
         "alerts": all_alerts,
         "risk_results": risk_results,
-        "threats": threats
+        "threats": threats,
+        "total_correlations": len(correlations),
+        "correlations": correlations
     }
 
     logger.info(

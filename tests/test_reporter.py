@@ -120,3 +120,58 @@ def test_text_report_handles_distributed_alert():
     assert "Source IPs     : 192.168.1.10, 192.168.1.11" in report
     assert "Unique IPs     : 2" in report
     assert "Failed Attempts: 20" in report
+
+
+def test_text_report_contains_correlation_timeline():
+    result = sample_result()
+    result["correlations"] = [
+        {
+            "correlation_id": "correlation-1",
+            "source_ip": "192.168.1.10",
+            "start_time": datetime(2026, 12, 11, 10, 21, 10),
+            "end_time": datetime(2026, 12, 11, 10, 21, 40),
+            "duration_seconds": 30,
+            "alert_count": 2,
+            "event_count": 1,
+            "alert_types": ["brute_force", "sql_injection"],
+            "attack_stages": ["credential_access", "exploitation"],
+            "is_multi_stage": True,
+            "severity": "high",
+            "risk_score": 100,
+            "timeline": [
+                {
+                    "timestamp": datetime(2026, 12, 11, 10, 21, 10),
+                    "kind": "alert",
+                    "stage": "credential_access",
+                    "alert_type": "brute_force",
+                    "severity": "high",
+                    "description": "brute_force alert"
+                },
+                {
+                    "timestamp": datetime(2026, 12, 11, 10, 21, 20),
+                    "kind": "event",
+                    "event_type": "http_request",
+                    "status_code": 401,
+                    "description": "2026-12-11 10:21:20 POST /login -> 401"
+                }
+            ]
+        }
+    ]
+
+    report = format_text_report(result)
+
+    assert "ATTACK CORRELATION" in report
+    assert "Multi Stage    : Yes" in report
+    assert "credential_access -> exploitation" in report
+    assert "Timeline:" in report
+    assert "[ALERT]" in report
+    assert "[EVENT]" in report
+    assert "POST /login -> 401" in report
+
+
+def test_text_report_correlation_section_without_correlations():
+    result = sample_result()
+
+    report = format_text_report(result)
+
+    assert "No correlated activity detected." in report

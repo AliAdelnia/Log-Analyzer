@@ -317,3 +317,68 @@ def test_pipeline_uses_configured_thresholds(tmp_path):
     alert_types = [alert["alert_type"] for alert in result["alerts"]]
 
     assert "brute_force" in alert_types
+
+
+def test_pipeline_correlates_multi_stage_attack_with_timeline(tmp_path):
+    log_file = tmp_path / "multi_stage.log"
+    lines = [
+        '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+        '"POST /login HTTP/1.1" 401'.format(i * 5)
+        for i in range(5)
+    ]
+    lines.extend([
+        '192.168.1.10 - - [11/Dec/2026:10:21:35] '
+        '"POST /login HTTP/1.1" 200',
+        '192.168.1.10 - - [11/Dec/2026:10:21:40] '
+        '"GET /search?q=1%27%20OR%20%271%27=%271 HTTP/1.1" 200'
+    ])
+
+    log_file.write_text("\n".join(lines), encoding="utf-8")
+
+    result = analyze_log_file(str(log_file))
+
+    assert result["total_correlations"] == len(result["correlations"])
+    assert result["total_correlations"] >= 1
+
+    chain = result["correlations"][0]
+
+    assert chain["source_ip"] == "192.168.1.10"
+    assert chain["is_multi_stage"] is True
+    assert "credential_access" in chain["attack_stages"]
+    assert "account_compromise" in chain["attack_stages"]
+    assert "exploitation" in chain["attack_stages"]
+    assert chain["alert_count"] >= 3
+    assert chain["event_count"] >= 7
+    assert any(item["kind"] == "event" for item in chain["timeline"])
+
+
+def test_pipeline_uses_correlation_window_config(tmp_path):
+    from src.log_analyzer.config import load_config
+
+    log_file = tmp_path / "split.log"
+    config_file = tmp_path / "config.json"
+
+    log_file.write_text(
+        "\n".join([
+            '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+            '"GET /item?id=1%27%20OR%20%271%27=%271 HTTP/1.1" 200',
+            '192.168.1.10 - - [11/Dec/2026:12:21:10] '
+            '"GET /search?q=<script>alert(1)</script> HTTP/1.1" 200'
+        ]),
+        encoding="utf-8"
+    )
+    config_file.write_text(
+        '{"correlation": {"window_seconds": 60}}',
+        encoding="utf-8"
+    )
+
+    result = analyze_log_file(
+        str(log_file),
+        config=load_config(str(config_file))
+    )
+
+    assert len(result["correlations"]) == 2
+    assert all(
+        chain["is_multi_stage"] is False
+        for chain in result["correlations"]
+    )

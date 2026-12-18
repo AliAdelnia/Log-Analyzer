@@ -32,6 +32,9 @@ DEFAULT_CONFIG = {
             "threshold": 3,
             "window_seconds": 300
         }
+    },
+    "correlation": {
+        "window_seconds": 1800
     }
 }
 
@@ -53,6 +56,12 @@ def _merge(base, override):
 
 
 def _validate(config):
+    allowed_sections = {"detectors", "correlation"}
+
+    for key in config:
+        if key not in allowed_sections:
+            raise ConfigError("Unknown config section: {}".format(key))
+
     detectors = config.get("detectors")
 
     if not isinstance(detectors, dict):
@@ -92,6 +101,30 @@ def _validate(config):
                     )
                 )
 
+    correlation = config.get("correlation")
+
+    if not isinstance(correlation, dict):
+        raise ConfigError("'correlation' must be an object.")
+
+    allowed_correlation_settings = DEFAULT_CONFIG["correlation"]
+
+    for setting_name, value in correlation.items():
+        if setting_name not in allowed_correlation_settings:
+            raise ConfigError(
+                "Unknown setting '{}' for correlation.".format(setting_name)
+            )
+
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or value <= 0
+        ):
+            raise ConfigError(
+                "Setting '{}' of correlation must be a positive number.".format(
+                    setting_name
+                )
+            )
+
     return config
 
 
@@ -125,3 +158,9 @@ def get_detector_settings(config, name):
     """Return a copy of the settings of one detector."""
 
     return dict(config.get("detectors", {}).get(name, {}))
+
+
+def get_correlation_settings(config):
+    """Return a copy of the correlation settings."""
+
+    return dict(config.get("correlation", {}))

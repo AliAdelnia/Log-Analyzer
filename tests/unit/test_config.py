@@ -106,3 +106,55 @@ def test_get_detector_settings_returns_copy():
     settings["threshold"] = 99
 
     assert config["detectors"]["brute_force"]["threshold"] == 5
+
+
+def test_correlation_default_setting():
+    config = load_config()
+
+    assert config["correlation"]["window_seconds"] == 1800
+
+
+def test_correlation_window_can_be_overridden(tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"correlation": {"window_seconds": 60}}),
+        encoding="utf-8"
+    )
+
+    config = load_config(str(config_file))
+
+    assert config["correlation"]["window_seconds"] == 60
+    assert config["detectors"] == DEFAULT_CONFIG["detectors"]
+
+
+def test_unknown_correlation_setting_raises_config_error(tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"correlation": {"unknown": 1}}),
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ConfigError):
+        load_config(str(config_file))
+
+
+def test_non_positive_correlation_window_raises_config_error(tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"correlation": {"window_seconds": 0}}),
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ConfigError):
+        load_config(str(config_file))
+
+
+def test_unknown_config_section_raises_config_error(tmp_path):
+    config_file = tmp_path / "config.json"
+    config_file.write_text(
+        json.dumps({"unknown": {}}),
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ConfigError):
+        load_config(str(config_file))

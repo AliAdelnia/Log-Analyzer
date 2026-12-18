@@ -143,6 +143,76 @@ def format_text_report(result):
             )
 
     lines.append("")
+    lines.append("ATTACK CORRELATION")
+    lines.append("-" * 55)
+
+    correlations = result.get("correlations", [])
+
+    if not correlations:
+        lines.append("No correlated activity detected.")
+    else:
+        for index, correlation in enumerate(correlations, start=1):
+            lines.append("")
+            lines.append("Correlation #{}".format(index))
+            lines.append(
+                "Source IP      : {}".format(correlation["source_ip"])
+            )
+            lines.append(
+                "Time Range     : {} -> {}".format(
+                    correlation["start_time"],
+                    correlation["end_time"]
+                )
+            )
+            lines.append(
+                "Stages         : {}".format(
+                    " -> ".join(correlation["attack_stages"])
+                )
+            )
+            lines.append(
+                "Multi Stage    : {}".format(
+                    "Yes" if correlation["is_multi_stage"] else "No"
+                )
+            )
+            lines.append(
+                "Alert Types    : {}".format(
+                    ", ".join(correlation["alert_types"])
+                )
+            )
+            lines.append(
+                "Alert Count    : {}".format(correlation["alert_count"])
+            )
+            lines.append(
+                "Event Count    : {}".format(correlation["event_count"])
+            )
+            lines.append(
+                "Severity       : {}".format(correlation["severity"])
+            )
+
+            timeline = correlation.get("timeline", [])
+
+            if timeline:
+                lines.append("Timeline:")
+
+                for item in timeline:
+                    if item["kind"] == "alert":
+                        label = "ALERT"
+                        detail = "{} ({})".format(
+                            item["alert_type"],
+                            item.get("stage")
+                        )
+                    else:
+                        label = "EVENT"
+                        detail = item["description"]
+
+                    lines.append(
+                        "  [{}] {} {}".format(
+                            label,
+                            item.get("timestamp"),
+                            detail
+                        )
+                    )
+
+    lines.append("")
     lines.append("RISK ASSESSMENT")
     lines.append("-" * 55)
 

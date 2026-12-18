@@ -28,5 +28,8 @@
             "threshold": 3,
             "window_seconds": 300
         }
+    },
+    "correlation": {
+        "window_seconds": 1800
     }
 }
