@@ -39,7 +39,16 @@ def _to_list(value):
         return [item.strip() for item in value.split(",") if item.strip()]
 
     if isinstance(value, (list, tuple)):
-        return list(value)
+        items = []
+
+        for item in value:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(
+                    "Expected a list of non-empty strings."
+                )
+            items.append(item.strip())
+
+        return items
 
     raise ValueError("Expected a list or comma-separated string.")
 

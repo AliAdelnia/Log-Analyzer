@@ -285,6 +285,50 @@ def test_api_rejects_invalid_min_severity(api_base_url, tmp_path):
     assert error.value.code == 400
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["allowlist", "blocklist", "source_ips", "alert_types"]
+)
+@pytest.mark.parametrize(
+    "bad_value",
+    [[123], [None], [{"ip": "192.168.1.1"}], [""], ["  "], ["192.168.1.1", 5]]
+)
+def test_api_rejects_invalid_list_items(api_base_url, tmp_path, field, bad_value):
+    log_file = tmp_path / "sample.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n',
+        encoding="utf-8"
+    )
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(
+            api_base_url + "/analyze",
+            {"log_file": str(log_file), field: bad_value}
+        )
+
+    assert error.value.code == 400
+
+
+def test_api_accepts_valid_list_items(api_base_url, tmp_path):
+    log_file = tmp_path / "sample.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n',
+        encoding="utf-8"
+    )
+
+    with post_json(
+        api_base_url + "/analyze",
+        {
+            "log_file": str(log_file),
+            "allowlist": ["10.0.0.1"],
+            "source_ips": [" 192.168.1.10 "]
+        }
+    ) as response:
+        assert response.status == 200
+
+
 def test_api_rejects_oversized_log_file(api_base_url, tmp_path, monkeypatch):
     monkeypatch.setattr(api_module, "MAX_LOG_FILE_SIZE", 10)
     log_file = tmp_path / "big.log"
