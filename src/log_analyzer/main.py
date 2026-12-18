@@ -4,10 +4,8 @@ import sys
 from src.log_analyzer.pipeline import analyze_log_file
 from src.log_analyzer.config import load_config, ConfigError
 from src.log_analyzer.logging_config import configure_logging
-from src.log_analyzer.reporters import (
-    format_text_report,
-    format_json_report
-)
+from src.log_analyzer.filters import filter_report
+from src.log_analyzer.reporters import get_reporter
 
 
 def create_argument_parser():
@@ -23,7 +21,7 @@ def create_argument_parser():
 
     parser.add_argument(
         "--format",
-        choices=["text", "json"],
+        choices=["text", "json", "csv", "html"],
         default="text",
         help="Output format (default: text)"
     )
@@ -48,6 +46,24 @@ def create_argument_parser():
     parser.add_argument(
         "--config",
         help="Path to a JSON config file with detector thresholds"
+    )
+
+    parser.add_argument(
+        "--ip",
+        default="",
+        help="Comma-separated source IPs to include in the report"
+    )
+
+    parser.add_argument(
+        "--alert-type",
+        default="",
+        help="Comma-separated alert types to include in the report"
+    )
+
+    parser.add_argument(
+        "--min-severity",
+        choices=["low", "medium", "high", "critical"],
+        help="Only include alerts at or above this severity"
     )
 
     parser.add_argument(
@@ -91,6 +107,12 @@ def main():
             blocklist=parse_ip_list(args.blocklist),
             config=config
         )
+        result = filter_report(
+            result,
+            source_ips=parse_ip_list(args.ip) or None,
+            alert_types=parse_ip_list(args.alert_type) or None,
+            min_severity=args.min_severity
+        )
 
     except FileNotFoundError:
         print(
@@ -113,10 +135,7 @@ def main():
         )
         return 1
 
-    if args.format == "json":
-        report = format_json_report(result)
-    else:
-        report = format_text_report(result)
+    report = get_reporter(args.format)(result)
 
     if args.output:
         try:

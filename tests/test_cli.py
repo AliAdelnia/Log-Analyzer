@@ -159,3 +159,77 @@ def test_cli_verbose_writes_log_file_without_touching_input(
     )
     assert "Valid Events Found" in report_file.read_text(encoding="utf-8")
     assert log_file.read_text(encoding="utf-8") == original_content
+
+
+def test_cli_supports_csv_and_html_formats(tmp_path, monkeypatch, capsys):
+    log_file = tmp_path / "sample.log"
+    log_file.write_text(
+        '\n'.join([
+            '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+            '"POST /login HTTP/1.1" 401'.format(i * 5)
+            for i in range(5)
+        ]),
+        encoding="utf-8"
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["log-analyzer", str(log_file), "--format", "csv"]
+    )
+    assert main() == 0
+    csv_output = capsys.readouterr().out
+
+    assert "alert_type" in csv_output
+    assert "brute_force" in csv_output
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["log-analyzer", str(log_file), "--format", "html"]
+    )
+    assert main() == 0
+    html_output = capsys.readouterr().out
+
+    assert "<!DOCTYPE html>" in html_output
+    assert "brute_force" in html_output
+
+
+def test_cli_filters_by_ip_and_min_severity(tmp_path, monkeypatch, capsys):
+    log_file = tmp_path / "mixed.log"
+    log_file.write_text(
+        '\n'.join([
+            '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+            '"GET /item?id=1%27%20OR%20%271%27=%271 HTTP/1.1" 200',
+            '192.168.1.20 - - [11/Dec/2026:10:21:11] '
+            '"GET /search?q=<script>alert(1)</script> HTTP/1.1" 200'
+        ]),
+        encoding="utf-8"
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "log-analyzer",
+            str(log_file),
+            "--format",
+            "json",
+            "--ip",
+            "192.168.1.10",
+            "--min-severity",
+            "high"
+        ]
+    )
+
+    assert main() == 0
+    import json
+    result = json.loads(capsys.readouterr().out)
+
+    assert result["total_alerts"] == 1
+    assert result["alerts"][0]["source_ip"] == "192.168.1.10"
+    assert result["alerts"][0]["alert_type"] == "sql_injection"
+    assert all(
+        risk["source_ip"] == "192.168.1.10"
+        for risk in result["risk_results"]
+    )
