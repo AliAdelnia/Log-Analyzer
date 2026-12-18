@@ -1,3 +1,5 @@
+import logging
+
 from src.log_analyzer.parser import parse_log_line, parse_ssh_log_line
 from src.log_analyzer.normalizer import (
     normalize_event,
@@ -27,13 +29,22 @@ from src.log_analyzer.ip_policy import (
 from src.log_analyzer.detectors.successful_login import (
     detect_successful_login_after_failures
 )
+from src.log_analyzer.config import load_config, get_detector_settings
+from src.log_analyzer.models import Report
+
+logger = logging.getLogger("log_analyzer.pipeline")
 
 
 def contains_encoding_error(line):
     return any("\udc80" <= char <= "\udcff" for char in line)
 
 
-def analyze_log_file(file_path, allowlist=None, blocklist=None):
+def analyze_log_file(file_path, allowlist=None, blocklist=None, config=None):
+    if config is None:
+        config = load_config()
+
+    logger.info("Starting analysis of log file: %s", file_path)
+
     events = []
     malformed_lines = 0
     total_lines = 0
@@ -77,16 +88,34 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None):
     )
     blocklist_alerts = detect_blocklisted_activity(events, blocklist)
 
-    brute_force_alerts = detect_brute_force(events)
-    suspicious_ip_alerts = detect_suspicious_ip(events)
-    successful_login_alerts = detect_successful_login_after_failures(events)
-    distributed_alerts = detect_distributed_attack(events)
+    brute_force_alerts = detect_brute_force(
+        events,
+        **get_detector_settings(config, "brute_force")
+    )
+    suspicious_ip_alerts = detect_suspicious_ip(
+        events,
+        **get_detector_settings(config, "suspicious_ip")
+    )
+    successful_login_alerts = detect_successful_login_after_failures(
+        events,
+        **get_detector_settings(config, "successful_login")
+    )
+    distributed_alerts = detect_distributed_attack(
+        events,
+        **get_detector_settings(config, "distributed_attack")
+    )
     sql_injection_alerts = detect_sql_injection(events)
     xss_alerts = detect_xss(events)
     path_traversal_alerts = detect_path_traversal(events)
     suspicious_agent_alerts = detect_suspicious_user_agent(events)
-    ssh_brute_force_alerts = detect_ssh_brute_force(events)
-    ssh_successful_alerts = detect_ssh_successful_login(events)
+    ssh_brute_force_alerts = detect_ssh_brute_force(
+        events,
+        **get_detector_settings(config, "ssh_brute_force")
+    )
+    ssh_successful_alerts = detect_ssh_successful_login(
+        events,
+        **get_detector_settings(config, "ssh_successful_login")
+    )
 
     all_alerts = (
         brute_force_alerts
@@ -110,7 +139,7 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None):
         else 0.0
     )
 
-    return {
+    result = {
         "total_lines": total_lines,
         "total_events": total_events,
         "malformed_lines": malformed_lines,
@@ -123,3 +152,12 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None):
         "risk_results": risk_results,
         "threats": threats
     }
+
+    logger.info(
+        "Analysis finished: lines=%d events=%d alerts=%d",
+        total_lines,
+        total_events,
+        len(all_alerts)
+    )
+
+    return Report.from_dict(result).to_dict()

@@ -2,7 +2,9 @@ import argparse
 import sys
 
 from src.log_analyzer.pipeline import analyze_log_file
-from src.log_analyzer.reporter import (
+from src.log_analyzer.config import load_config, ConfigError
+from src.log_analyzer.logging_config import configure_logging
+from src.log_analyzer.reporters import (
     format_text_report,
     format_json_report
 )
@@ -43,6 +45,22 @@ def create_argument_parser():
         help="Comma-separated IPs or CIDR ranges to flag"
     )
 
+    parser.add_argument(
+        "--config",
+        help="Path to a JSON config file with detector thresholds"
+    )
+
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Log progress messages to stderr"
+    )
+
+    parser.add_argument(
+        "--log-file",
+        dest="log_output",
+        help="Write log messages to this file"
+    )
 
     return parser
 
@@ -55,11 +73,23 @@ def main():
     parser = create_argument_parser()
     args = parser.parse_args()
 
+    configure_logging(
+        level="INFO" if args.verbose else "WARNING",
+        log_file=args.log_output
+    )
+
+    try:
+        config = load_config(args.config)
+    except ConfigError as error:
+        print("Error: {}".format(error), file=sys.stderr)
+        return 1
+
     try:
         result = analyze_log_file(
             args.log_file,
             allowlist=parse_ip_list(args.allowlist),
-            blocklist=parse_ip_list(args.blocklist)
+            blocklist=parse_ip_list(args.blocklist),
+            config=config
         )
 
     except FileNotFoundError:
@@ -83,7 +113,6 @@ def main():
         )
         return 1
 
-    
     if args.format == "json":
         report = format_json_report(result)
     else:

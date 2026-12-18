@@ -1,0 +1,32 @@
+{
+    "detectors": {
+        "brute_force": {
+            "threshold": 5,
+            "window_seconds": 60
+        },
+        "successful_login": {
+            "threshold": 3,
+            "window_seconds": 300
+        },
+        "distributed_attack": {
+            "threshold": 20,
+            "unique_ip_threshold": 3,
+            "window_seconds": 300
+        },
+        "suspicious_ip": {
+            "request_threshold": 100,
+            "not_found_threshold": 20,
+            "forbidden_threshold": 10,
+            "window_seconds": 60,
+            "unique_path_threshold": 8
+        },
+        "ssh_brute_force": {
+            "threshold": 5,
+            "window_seconds": 60
+        },
+        "ssh_successful_login": {
+            "threshold": 3,
+            "window_seconds": 300
+        }
+    }
+}

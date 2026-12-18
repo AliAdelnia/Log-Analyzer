@@ -288,3 +288,32 @@ def test_pipeline_detects_ssh_authentication_attack(tmp_path):
         "ssh_login_after_failures"
     }
     assert len(threat["evidence"]) > 0
+
+
+def test_pipeline_uses_configured_thresholds(tmp_path):
+    from src.log_analyzer.config import load_config
+
+    log_file = tmp_path / "login.log"
+    config_file = tmp_path / "config.json"
+
+    log_file.write_text(
+        "\n".join([
+            '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+            '"POST /login HTTP/1.1" 401'.format(i * 5)
+            for i in range(3)
+        ]),
+        encoding="utf-8"
+    )
+    config_file.write_text(
+        '{"detectors": {"brute_force": {"threshold": 2}}}',
+        encoding="utf-8"
+    )
+
+    result = analyze_log_file(
+        str(log_file),
+        config=load_config(str(config_file))
+    )
+
+    alert_types = [alert["alert_type"] for alert in result["alerts"]]
+
+    assert "brute_force" in alert_types
