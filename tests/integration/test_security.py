@@ -326,7 +326,11 @@ def test_api_rejects_huge_header(api_base_url):
         b"\r\n"
     )
 
-    assert response == b"" or b" 431 " in response.split(b"\r\n", 1)[0]
+    # Python 3.9+ returns 431; Python 3.8 returns 400. A closed
+    # connection with no response is also acceptable.
+    if response:
+        status_line = response.split(b"\r\n", 1)[0]
+        assert b" 400 " in status_line or b" 431 " in status_line
 
 
 def test_create_server_requires_token_for_non_local_host():

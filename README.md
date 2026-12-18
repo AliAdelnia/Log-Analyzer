@@ -40,7 +40,7 @@ venv\Scripts\python.exe -m log_analyzer.main data/sample.log
 venv/bin/python -m pip install .
 venv/bin/python -m log_analyzer.main data/sample.log
 
-For development, install the test dependency too: `pip install -r requirements.txt`.
+For development, install the package in editable mode with the test dependency: `pip install -e ".[test]"`.
 ```
 
 Other examples use the Windows path `venv/Scripts/python.exe`. On Linux or macOS, replace it with `venv/bin/python`.
