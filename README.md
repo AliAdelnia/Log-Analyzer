@@ -63,6 +63,14 @@ venv/Scripts/python.exe -m log_analyzer.main data/sample.log --format html --out
 python -m log_analyzer.main <log_file> [options]
 ```
 
+Run the command without a log file to start interactive mode. The tool shows the help text, then asks for the log file, the report format, and an optional output path:
+
+```bash
+python -m log_analyzer.main
+```
+
+Press Enter without a path to exit interactive mode.
+
 | Option | Description |
 | --- | --- |
 | `--format {text,json,csv,html}` | Output format. Default: `text`. |

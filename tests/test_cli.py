@@ -195,6 +195,75 @@ def test_cli_supports_csv_and_html_formats(tmp_path, monkeypatch, capsys):
     assert "brute_force" in html_output
 
 
+def _feed_input(monkeypatch, answers):
+    answers = list(answers)
+
+    def fake_input(prompt=""):
+        if not answers:
+            raise EOFError
+        return answers.pop(0)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+
+def test_cli_without_arguments_shows_help_and_runs_interactively(
+    tmp_path,
+    monkeypatch,
+    capsys
+):
+    log_file = tmp_path / "sample.log"
+    output_file = tmp_path / "report.json"
+
+    log_file.write_text(
+        '\n'.join([
+            '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+            '"POST /login HTTP/1.1" 401'.format(i * 5)
+            for i in range(5)
+        ]),
+        encoding="utf-8"
+    )
+
+    monkeypatch.setattr(sys, "argv", ["log-analyzer"])
+    _feed_input(monkeypatch, [str(log_file), "2", str(output_file)])
+
+    assert main() == 0
+    output = capsys.readouterr().out
+
+    assert "usage:" in output
+    assert "Interactive mode" in output
+    assert "Report saved successfully" in output
+
+    import json
+    result = json.loads(output_file.read_text(encoding="utf-8"))
+    assert result["total_alerts"] == 1
+    assert result["alerts"][0]["alert_type"] == "brute_force"
+
+
+def test_cli_interactive_mode_exits_on_empty_path(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["log-analyzer"])
+    _feed_input(monkeypatch, [""])
+
+    assert main() == 0
+    output = capsys.readouterr().out
+
+    assert "usage:" in output
+    assert "Report saved successfully" not in output
+
+
+def test_cli_interactive_mode_rejects_unknown_format(tmp_path, monkeypatch):
+    log_file = tmp_path / "sample.log"
+    log_file.write_text(
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n',
+        encoding="utf-8"
+    )
+
+    monkeypatch.setattr(sys, "argv", ["log-analyzer"])
+    _feed_input(monkeypatch, [str(log_file), "9"])
+
+    assert main() == 1
+
+
 def test_cli_filters_by_ip_and_min_severity(tmp_path, monkeypatch, capsys):
     log_file = tmp_path / "mixed.log"
     log_file.write_text(
