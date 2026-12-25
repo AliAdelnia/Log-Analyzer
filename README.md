@@ -22,7 +22,7 @@ Log Analyzer is a security log analysis tool written in Python. It parses web ac
 - **Threat analysis:** alerts grouped per source IP into threats with shared evidence.
 - **Correlation engine:** alerts and events are linked per IP inside a configurable time window. The engine finds multi-stage chains with stages such as `credential_access`, `account_compromise`, `reconnaissance`, and `exploitation`, and builds an attack timeline.
 - **Reports:** text, JSON, CSV, and HTML output.
-- **CLI:** report format selection, allowlist and blocklist, custom configuration, report filters (`--ip`, `--alert-type`, `--min-severity`), verbose logging, and log file output.
+- **CLI:** report format selection, allowlist and blocklist, custom configuration, report filters (`--ip`, `--alert-type`, `--min-severity`), verbose logging, and log file output. An interactive mode guides you step by step when you do not pass a log file.
 - **REST API:** analyze a log file over HTTP and return JSON, CSV, or HTML.
 - **Evaluation:** labeled normal and attack datasets with precision, recall, and F1 score.
 - **Performance benchmark:** measures elapsed time and peak Python memory.
@@ -69,7 +69,19 @@ Run the command without a log file to start interactive mode. The tool shows the
 python -m log_analyzer.main
 ```
 
-Press Enter without a path to exit interactive mode.
+```text
+usage: Log Analyzer [-h] [--format {text,json,csv,html}] [--output OUTPUT]
+...
+
+Interactive mode. Press Enter without a path to exit.
+
+Log file path: data/sample.log
+Report format [1=text, 2=json, 3=csv, 4=html] (default: 1): 2
+Save report to a file (press Enter to print to the console): report.json
+Report saved successfully: report.json
+```
+
+Press Enter without a path to exit interactive mode. To see the full option list at any time, run `python -m log_analyzer.main --help`.
 
 | Option | Description |
 | --- | --- |
