@@ -11,12 +11,13 @@ from urllib.parse import urlparse
 from log_analyzer.config import ConfigError, load_config
 from log_analyzer.filters import filter_report
 from log_analyzer.logging_config import configure_logging
-from log_analyzer.pipeline import analyze_log_file
+from log_analyzer.pipeline import analyze_log_file, analyze_log_lines
 from log_analyzer.reporters import (
     format_csv_report,
     format_html_report,
     format_json_report
 )
+from log_analyzer.webui import PAGE_HTML
 
 
 logger = logging.getLogger("log_analyzer.api")
@@ -128,6 +129,10 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
 
+        if path in ("/", "/index.html"):
+            self._send(200, PAGE_HTML, "text/html; charset=utf-8")
+            return
+
         if path == "/health":
             self._send_json(200, {"status": "ok"})
             return
@@ -185,9 +190,33 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
             return
 
         log_file = payload.get("log_file")
+        log_content = payload.get("log_content")
 
-        if not isinstance(log_file, str) or not log_file:
-            self._send_json(400, {"error": "'log_file' is required."})
+        if log_content is not None:
+            if log_file is not None:
+                self._send_json(
+                    400,
+                    {
+                        "error": (
+                            "Use either 'log_file' or 'log_content', "
+                            "not both."
+                        )
+                    }
+                )
+                return
+
+            if not isinstance(log_content, str) or not log_content.strip():
+                self._send_json(
+                    400,
+                    {"error": "'log_content' must be a non-empty string."}
+                )
+                return
+
+        elif not isinstance(log_file, str) or not log_file:
+            self._send_json(
+                400,
+                {"error": "'log_file' or 'log_content' is required."}
+            )
             return
 
         report_format = payload.get("format", "json")
@@ -200,7 +229,12 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            log_file = _resolve_path(log_file, self.server.allowed_root)
+            if log_content is None:
+                log_file = _resolve_path(
+                    log_file,
+                    self.server.allowed_root
+                )
+
             allowlist = _to_list(payload.get("allowlist"))
             blocklist = _to_list(payload.get("blocklist"))
             source_ips = _to_list(payload.get("source_ips"))
@@ -219,7 +253,7 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
                     self.server.allowed_root
                 )
 
-            if os.path.isfile(log_file):
+            if log_content is None and os.path.isfile(log_file):
                 if os.path.getsize(log_file) > MAX_LOG_FILE_SIZE:
                     raise RequestTooLarge(
                         "Log file is larger than the {} byte limit.".format(
@@ -229,12 +263,20 @@ class AnalyzerAPIHandler(BaseHTTPRequestHandler):
 
             config = load_config(config_file)
 
-            result = analyze_log_file(
-                log_file,
-                allowlist=allowlist,
-                blocklist=blocklist,
-                config=config
-            )
+            if log_content is not None:
+                result = analyze_log_lines(
+                    log_content.splitlines(True),
+                    allowlist=allowlist,
+                    blocklist=blocklist,
+                    config=config
+                )
+            else:
+                result = analyze_log_file(
+                    log_file,
+                    allowlist=allowlist,
+                    blocklist=blocklist,
+                    config=config
+                )
 
             min_severity = payload.get("min_severity")
             result = filter_report(

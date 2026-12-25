@@ -57,6 +57,77 @@ def test_api_health_endpoint(api_base_url):
     assert payload == {"status": "ok"}
 
 
+def test_api_serves_web_page(api_base_url):
+    with urllib.request.urlopen(api_base_url + "/") as response:
+        assert response.status == 200
+        assert "text/html" in response.headers["Content-Type"]
+        page = response.read().decode("utf-8")
+
+    assert "Log Analyzer" in page
+    assert 'type="file"' in page
+    assert "log_content" in page
+    assert "/analyze" in page
+
+
+def test_api_analyze_accepts_log_content(api_base_url):
+    content = "\n".join([
+        '192.168.1.10 - - [11/Dec/2026:10:21:{:02d}] '
+        '"POST /login HTTP/1.1" 401'.format(i * 5)
+        for i in range(5)
+    ])
+
+    with post_json(
+        api_base_url + "/analyze",
+        {"log_content": content}
+    ) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+
+    assert payload["total_lines"] == 5
+    assert payload["total_alerts"] == 1
+    assert payload["alerts"][0]["alert_type"] == "brute_force"
+
+
+def test_api_accepts_log_content_in_csv_format(api_base_url):
+    content = (
+        '192.168.1.10 - - [11/Dec/2026:10:21:10] '
+        '"GET /home HTTP/1.1" 200\n'
+    )
+
+    with post_json(
+        api_base_url + "/analyze",
+        {"log_content": content, "format": "csv"}
+    ) as response:
+        assert response.status == 200
+        assert "text/csv" in response.headers["Content-Type"]
+
+
+def test_api_rejects_both_log_file_and_log_content(api_base_url, tmp_path):
+    log_file = write_attack_log(tmp_path)
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(
+            api_base_url + "/analyze",
+            {
+                "log_file": str(log_file),
+                "log_content": "192.168.1.10 - - [11/Dec/2026:10:21:10] "
+            }
+        )
+
+    assert error.value.code == 400
+
+
+@pytest.mark.parametrize("log_content", [123, None, "", "   ", ["line"]])
+def test_api_rejects_invalid_log_content(api_base_url, log_content):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post_json(
+            api_base_url + "/analyze",
+            {"log_content": log_content}
+        )
+
+    assert error.value.code == 400
+
+
 def test_api_analyze_returns_report(api_base_url, tmp_path):
     log_file = write_attack_log(tmp_path)
 

@@ -50,11 +50,6 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None, config=None):
 
     logger.info("Starting analysis of log file: %s", file_path)
 
-    events = []
-    malformed_lines = 0
-    total_lines = 0
-    total_events = 0
-
     with open(
         file_path,
         "r",
@@ -62,28 +57,45 @@ def analyze_log_file(file_path, allowlist=None, blocklist=None, config=None):
         errors="surrogateescape"
     ) as log_file:
 
-        for line in log_file:
-            total_lines += 1
+        return analyze_log_lines(
+            log_file,
+            allowlist=allowlist,
+            blocklist=blocklist,
+            config=config
+        )
 
-            if contains_encoding_error(line):
-                malformed_lines += 1
-                continue
 
-            parsed_log = parse_log_line(line)
+def analyze_log_lines(lines, allowlist=None, blocklist=None, config=None):
+    if config is None:
+        config = load_config()
 
-            if parsed_log is not None:
-                event = normalize_event(parsed_log)
-                events.append(event)
-                continue
+    events = []
+    malformed_lines = 0
+    total_lines = 0
+    total_events = 0
 
-            parsed_ssh_log = parse_ssh_log_line(line)
+    for line in lines:
+        total_lines += 1
 
-            if parsed_ssh_log is not None:
-                event = normalize_ssh_event(parsed_ssh_log)
-                events.append(event)
-                continue
-
+        if contains_encoding_error(line):
             malformed_lines += 1
+            continue
+
+        parsed_log = parse_log_line(line)
+
+        if parsed_log is not None:
+            event = normalize_event(parsed_log)
+            events.append(event)
+            continue
+
+        parsed_ssh_log = parse_ssh_log_line(line)
+
+        if parsed_ssh_log is not None:
+            event = normalize_ssh_event(parsed_ssh_log)
+            events.append(event)
+            continue
+
+        malformed_lines += 1
 
     total_events = len(events)
 

@@ -174,11 +174,14 @@ Endpoints:
 - `GET /health` returns `{"status": "ok"}`.
 - `POST /analyze` analyzes one log file.
 
+* Send exactly one of `log_file` or `log_content`.
+
 Request body fields for `POST /analyze`:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `log_file` | yes | Path to the log file. Must be inside `--allowed-dir`. |
+| `log_file` | yes* | Path to the log file. Must be inside `--allowed-dir`. |
+| `log_content` | yes* | Raw log text. Use this instead of `log_file`, for example when the browser uploads a file. |
 | `allowlist`, `blocklist` | no | Lists of IPs or CIDR ranges. |
 | `config_file` | no | Path to a JSON config file. Must be inside `--allowed-dir`. |
 | `source_ips`, `alert_types` | no | Report filters. |
@@ -194,6 +197,22 @@ curl -X POST http://127.0.0.1:8080/analyze \
 ```
 
 Error responses use JSON `{"error": "..."}` with status `400` for invalid requests or config, `401` for a missing or invalid token, `403` for permission errors or files outside the allowed directory, `404` for missing files or routes, `411` for a missing `Content-Length`, `413` for a body or log file that is too large, and `500` for unexpected errors.
+
+## Web Interface
+
+Start the API server and open `http://127.0.0.1:8080/` in a browser:
+
+```bash
+venv/Scripts/python.exe -m log_analyzer.api --allowed-dir .
+```
+
+The page lets you:
+
+1. Choose a log file from your computer.
+2. Choose the report format: JSON, text, CSV, or HTML.
+3. Click **Analyze** and read the report on the same page.
+
+The browser reads the file and sends its text in the `log_content` field, so the file does not need to be inside `--allowed-dir`. The request body limit is still 1 MB. If the server uses a token, type it in the **API token** field.
 
 ## Evaluation
 
