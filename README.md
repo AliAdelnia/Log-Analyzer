@@ -172,9 +172,9 @@ On Windows use `set LOG_ANALYZER_API_TOKEN=your-secret-token`.
 Endpoints:
 
 - `GET /health` returns `{"status": "ok"}`.
-- `POST /analyze` analyzes one log file.
+- `POST /analyze` analyzes one log file or one block of log text.
 
-* Send exactly one of `log_file` or `log_content`.
+Send exactly one of `log_file` or `log_content`.
 
 Request body fields for `POST /analyze`:
 
@@ -212,7 +212,17 @@ The page lets you:
 2. Choose the report format: JSON, text, CSV, or HTML.
 3. Click **Analyze** and read the report on the same page.
 
-The browser reads the file and sends its text in the `log_content` field, so the file does not need to be inside `--allowed-dir`. The request body limit is still 1 MB. If the server uses a token, type it in the **API token** field.
+The browser reads the file and sends its text in the `log_content` field, so the file does not need to be inside `--allowed-dir`. The request body limit is still 1 MB.
+
+### Web interface with a token
+
+If the server requires a token, start it with `--token` or with the `LOG_ANALYZER_API_TOKEN` environment variable:
+
+```bash
+venv/Scripts/python.exe -m log_analyzer.api --allowed-dir . --token your-secret-token
+```
+
+Type the same token in the **API token** field on the page, then click **Analyze**. Without the token or with a wrong token, the page shows `Error 401: Unauthorized.` and no report. `GET /health` and the page itself stay open.
 
 ## Evaluation
 
